@@ -17,16 +17,6 @@ import { clsx } from "../lib/clsx";
 import { copyEmailAddress } from "../lib/copyEmail";
 import { routeMeta } from "../lib/siteMeta";
 
-function ExperienceYears() {
-  // First paint uses the clock so it matches a same-year prerender. The effect
-  // recomputes after hydration; an unchanged phrase does not touch the DOM.
-  const [phrase, setPhrase] = useState(() => careerExperiencePhrase());
-  useEffect(() => {
-    setPhrase(careerExperiencePhrase(new Date()));
-  }, []);
-  return <span suppressHydrationWarning>{phrase}</span>;
-}
-
 const contactEmail = "jalo@moster.dev";
 const emailReply = "I usually reply within two days";
 const contactLabelClass =
@@ -149,7 +139,7 @@ export function AboutPage() {
           <div className="mt-6 space-y-7 text-base text-zinc-600 dark:text-zinc-400">
             <p>
               I'm a Sr. Lead Software Engineer at Chick-fil-A with{" "}
-              <ExperienceYears /> of experience designing and shipping
+              {careerExperiencePhrase()} of experience designing and shipping
               data-intensive software. My career has been a steady pull toward
               systems that quietly do a lot of work — the pipelines, the
               architectures, the integrations that turn messy inputs into

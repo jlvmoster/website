@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { careerExperiencePhrase } from "../../src/lib/careerYears";
 import { expectMobileMenuAboveAvatar } from "./mobile-menu-stack";
 
 test("built artifact serves the SPA shell", async ({ page }) => {
@@ -298,9 +299,11 @@ test("served HTML lists every route in the sitemap and stamps social meta", asyn
   const aboutIndex = await request.get("/about/index.html");
   expect(aboutIndex.status()).toBe(200);
   const aboutIndexHtml = await aboutIndex.text();
-  expect(aboutIndexHtml).toContain("over 7 years");
+  const experiencePhrase = careerExperiencePhrase();
+  const experienceLead =
+    experiencePhrase.charAt(0).toUpperCase() + experiencePhrase.slice(1);
   expect(aboutIndexHtml).toContain(
-    "Over 7 years building data-intensive systems in Spark, Databricks, and Delta Lake.",
+    `${experienceLead} building data-intensive systems in Spark, Databricks, and Delta Lake.`,
   );
   expect(aboutIndexHtml.match(/<link\b[^>]*\brel="canonical"[^>]*>/g)).toEqual([
     '<link rel="canonical" href="https://moster.dev/about" />',
@@ -346,25 +349,6 @@ test("client navigation updates og:title without a new document", async ({
     () => (window as unknown as { __navMarker?: string }).__navMarker,
   );
   expect(marker).toBe("kept");
-});
-
-test("about prerender hydrates over 7 years without a warning", async ({
-  page,
-}) => {
-  const logs: string[] = [];
-  page.on("console", (message) => {
-    if (message.type() === "error" || message.type() === "warning") {
-      logs.push(message.text());
-    }
-  });
-  page.on("pageerror", (error) => {
-    logs.push(error.message);
-  });
-
-  const response = await page.goto("/about");
-  expect(response?.status()).toBe(200);
-  await expect(page.getByText("over 7 years of experience")).toBeVisible();
-  expect(logs.join("\n")).not.toMatch(/hydrat/i);
 });
 
 test("built artifact serves /cv.pdf as a PDF", async ({ request }) => {

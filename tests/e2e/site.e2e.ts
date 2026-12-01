@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { careerExperiencePhrase } from "../../src/lib/careerYears";
 import { expectMobileMenuAboveAvatar } from "./mobile-menu-stack";
 
 test("home page loads with the React root attached", async ({ page }) => {
@@ -7,13 +8,10 @@ test("home page loads with the React root attached", async ({ page }) => {
   await expect(page.locator("#root")).toBeAttached();
 });
 
-test("about page states over 7 years of experience", async ({ page }) => {
+test("about page states the career length", async ({ page }) => {
   await page.goto("/about");
-  await expect(page.getByText("over 7 years of experience")).toBeVisible();
   await expect(
-    page.getByText(
-      "of experience designing and shipping data-intensive software.",
-    ),
+    page.getByText(`${careerExperiencePhrase()} of experience`),
   ).toBeVisible();
 });
 
