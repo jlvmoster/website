@@ -34,7 +34,7 @@ function ContactItem({
       >
         <Icon className="mt-0.5 h-5 w-5 flex-none fill-zinc-500 text-zinc-500 transition-[fill,color] duration-200 ease-out group-hover:fill-accent group-hover:text-accent dark:fill-zinc-400 dark:text-zinc-400" />
         <span className="min-w-0 flex-auto">
-          <span className="block text-xs font-medium tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
+          <span className="block font-mono text-xs font-medium tracking-wide text-zinc-500 uppercase tabular-nums dark:tracking-wider dark:text-zinc-400">
             {label}
           </span>
           <span className="mt-0.5 block font-medium text-zinc-800 transition-colors duration-200 ease-out group-hover:text-accent dark:text-zinc-200">
