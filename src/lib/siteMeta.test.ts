@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { getAllArticles } from "../content/articles";
+import { projects } from "../content/projects";
 import {
   absoluteUrl,
   indexablePages,
@@ -22,10 +23,11 @@ const routes = [
   "/articles",
   "/articles/hello-world",
   "/projects",
+  "/projects/moster-dev",
   "/uses",
 ];
 
-test("sitemap lists every route and every article slug", () => {
+test("sitemap lists every route, every article slug, and every project slug", () => {
   const xml = sitemapXml();
   for (const path of routes) {
     expect(xml).toContain(`<loc>${absoluteUrl(path)}</loc>`);
@@ -36,6 +38,11 @@ test("sitemap lists every route and every article slug", () => {
     );
     expect(xml).toContain(`<lastmod>${article.date}</lastmod>`);
   }
+  for (const project of projects) {
+    expect(xml).toContain(
+      `<loc>${absoluteUrl(`/projects/${project.slug}`)}</loc>`,
+    );
+  }
   expect(xml).not.toContain("this-slug-does-not-exist");
   expect(indexablePages().map((page) => page.path)).toEqual([
     "/",
@@ -44,6 +51,7 @@ test("sitemap lists every route and every article slug", () => {
     "/projects",
     "/uses",
     ...getAllArticles().map((article) => `/articles/${article.slug}`),
+    ...projects.map((project) => `/projects/${project.slug}`),
   ]);
 });
 
@@ -82,9 +90,19 @@ test("social meta covers title, description, url, image, alt, and card type", ()
   expect(entries.find((entry) => entry.key === "twitter:card")?.content).toBe(
     "summary_large_image",
   );
+  const project = metaForPathname("/projects/moster-dev");
+  expect(project.type).toBe("website");
+  expect(project.title).toBe("moster.dev — Jalo Moster");
+  expect(project.description).toContain("agentic development");
+  expect(
+    socialMetaEntries(project).find((entry) => entry.key === "og:url")?.content,
+  ).toBe(`${SITE_ORIGIN}/projects/moster-dev`);
   expect(metaForPathname("/missing").title).toBe("Not found — Jalo Moster");
   expect(metaForPathname("/articles/missing").title).toBe(
     "Article not found — Jalo Moster",
+  );
+  expect(metaForPathname("/projects/missing").title).toBe(
+    "Not found — Jalo Moster",
   );
   expect(
     socialMetaEntries(notFoundShell).map((entry) => entry.key),

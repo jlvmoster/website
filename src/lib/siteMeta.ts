@@ -1,4 +1,5 @@
 import { getAllArticles } from "../content/articles";
+import { projects } from "../content/projects";
 
 export const SITE_ORIGIN = "https://moster.dev";
 export const OG_IMAGE_PATH = "/og-1.png";
@@ -69,6 +70,7 @@ export const articleNotFound = {
 } as const;
 
 const ARTICLE_PATH = /^\/articles\/([a-z0-9]+(?:-[a-z0-9]+)*)$/;
+const PROJECT_PATH = /^\/projects\/([a-z0-9]+(?:-[a-z0-9]+)*)$/;
 
 export function articlePageMeta(article: {
   slug: string;
@@ -85,10 +87,24 @@ export function articlePageMeta(article: {
   };
 }
 
+export function projectPageMeta(project: {
+  slug: string;
+  name: string;
+  caseStudy: { description: string };
+}): PageMeta {
+  return {
+    path: `/projects/${project.slug}`,
+    title: `${project.name} — Jalo Moster`,
+    description: project.caseStudy.description,
+    type: "website",
+  };
+}
+
 export function indexablePages(): PageMeta[] {
   return [
     ...Object.values(routeMeta),
     ...getAllArticles().map((article) => articlePageMeta(article)),
+    ...projects.map((project) => projectPageMeta(project)),
   ];
 }
 
@@ -108,6 +124,18 @@ export function metaForPathname(pathname: string): PageMeta {
       path,
       title: articleNotFound.title,
       description: articleNotFound.description,
+      type: "website",
+    };
+  }
+
+  const projectSlug = PROJECT_PATH.exec(path)?.[1];
+  if (projectSlug) {
+    const project = projects.find((entry) => entry.slug === projectSlug);
+    if (project) return projectPageMeta(project);
+    return {
+      path,
+      title: notFoundShell.title,
+      description: notFoundShell.description,
       type: "website",
     };
   }

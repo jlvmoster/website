@@ -87,7 +87,9 @@ test("known routes return 200 and unknown paths return the not-found page at 404
     "/about",
     "/articles",
     "/articles/hello-world",
+    "/articles/how-i-built-moster-dev",
     "/projects",
+    "/projects/moster-dev",
     "/uses",
   ];
   for (const path of known) {
@@ -125,6 +127,31 @@ test("known routes return 200 and unknown paths return the not-found page at 404
   await expect(page.locator("meta[name='description']")).toHaveCount(1);
 });
 
+test("unknown project slugs return 404 and a known slug returns 200", async ({
+  page,
+}) => {
+  const known = await page.goto("/projects/moster-dev");
+  expect(known?.status()).toBe(200);
+  await expect(
+    page.getByRole("heading", { name: "moster.dev", level: 1 }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Back to projects" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "More projects" }),
+  ).toHaveCount(0);
+
+  const removed = await page.goto("/projects/todo");
+  expect(removed?.status()).toBe(404);
+
+  const missing = await page.goto("/projects/this-slug-does-not-exist");
+  expect(missing?.status()).toBe(404);
+  await expect(
+    page.getByRole("heading", { name: "Page not found." }),
+  ).toBeVisible();
+});
+
 test("unknown article slugs return 404 and a known slug returns 200", async ({
   page,
 }) => {
@@ -134,6 +161,15 @@ test("unknown article slugs return 404 and a known slug returns 200", async ({
   expect(known?.status()).toBe(200);
   await expect(
     page.getByRole("heading", { name: "Hello, world", level: 1 }),
+  ).toBeVisible();
+
+  const built = await page.goto("/articles/how-i-built-moster-dev");
+  expect(built?.status()).toBe(200);
+  await expect(
+    page.getByRole("heading", { name: "How I built moster.dev", level: 1 }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "The bot team" }),
   ).toBeVisible();
 
   const slashed = await page.request.get(`/articles/${slug}/`, {
@@ -202,6 +238,7 @@ test("served HTML lists every route in the sitemap and stamps social meta", asyn
     "/articles",
     "/articles/hello-world",
     "/projects",
+    "/projects/moster-dev",
     "/uses",
   ];
   for (const path of paths) {
