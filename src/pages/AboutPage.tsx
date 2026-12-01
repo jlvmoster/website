@@ -1,4 +1,10 @@
-import type { ComponentType } from "react";
+import {
+  type ComponentType,
+  type MouseEvent,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { Container } from "../components/Container";
 import {
   GitHubIcon,
@@ -7,7 +13,13 @@ import {
   MailIcon,
 } from "../components/icons";
 import { clsx } from "../lib/clsx";
+import { copyEmailAddress } from "../lib/copyEmail";
 import { routeMeta } from "../lib/siteMeta";
+
+const contactEmail = "jalo@moster.dev";
+const emailReply = "I usually reply within two days";
+const contactLabelClass =
+  "block font-mono text-xs font-medium tracking-wide text-zinc-500 uppercase tabular-nums dark:tracking-wider dark:text-zinc-400";
 
 type ContactItemProps = {
   href: string;
@@ -35,14 +47,72 @@ function ContactItem({
       >
         <Icon className="mt-0.5 h-5 w-5 flex-none fill-zinc-500 text-zinc-500 transition-[fill,color] duration-200 ease-out group-hover:fill-accent group-hover:text-accent dark:fill-zinc-400 dark:text-zinc-400" />
         <span className="min-w-0 flex-auto">
-          <span className="block font-mono text-xs font-medium tracking-wide text-zinc-500 uppercase tabular-nums dark:tracking-wider dark:text-zinc-400">
-            {label}
-          </span>
+          <span className={contactLabelClass}>{label}</span>
           <span className="mt-0.5 block font-medium text-zinc-800 transition-colors duration-200 ease-out group-hover:text-accent dark:text-zinc-200">
             {value}
           </span>
         </span>
       </a>
+    </li>
+  );
+}
+
+function EmailContact() {
+  const [copied, setCopied] = useState(false);
+  const resetRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  useEffect(() => {
+    return () => {
+      if (resetRef.current !== undefined) clearTimeout(resetRef.current);
+    };
+  }, []);
+
+  function showCopied() {
+    setCopied(true);
+    if (resetRef.current !== undefined) clearTimeout(resetRef.current);
+    resetRef.current = setTimeout(() => setCopied(false), 2000);
+  }
+
+  function onClick(event: MouseEvent<HTMLAnchorElement>) {
+    const clipboard = navigator.clipboard;
+    if (!clipboard?.writeText) return;
+    // Stop the mailto navigation before the clipboard promise settles.
+    event.preventDefault();
+    void copyEmailAddress(contactEmail, clipboard).then((result) => {
+      if (result === "copied") {
+        showCopied();
+        return;
+      }
+      window.location.assign(`mailto:${contactEmail}`);
+    });
+  }
+
+  return (
+    <li className="border-t border-zinc-100 pt-5 dark:border-zinc-700/40">
+      <a
+        href={`mailto:${contactEmail}`}
+        onClick={onClick}
+        className="group flex w-full cursor-pointer items-start gap-4 rounded-md text-sm transition-colors duration-200 ease-out"
+      >
+        <MailIcon className="mt-0.5 h-5 w-5 flex-none fill-zinc-500 text-zinc-500 transition-[fill,color] duration-200 ease-out group-hover:fill-accent group-hover:text-accent dark:fill-zinc-400 dark:text-zinc-400" />
+        <span className="min-w-0 flex-auto">
+          <span className={contactLabelClass}>Email</span>
+          <span className="mt-0.5 flex items-baseline gap-2 font-medium text-zinc-800 transition-colors duration-200 ease-out group-hover:text-accent dark:text-zinc-200">
+            <span>{contactEmail}</span>
+            {copied ? (
+              <span aria-hidden="true" className="text-accent">
+                Copied
+              </span>
+            ) : null}
+          </span>
+        </span>
+      </a>
+      <p className="mt-2 pl-9 text-sm text-zinc-500 dark:text-zinc-400">
+        {emailReply}
+      </p>
+      <span className="sr-only" aria-live="polite">
+        {copied ? "Copied" : ""}
+      </span>
     </li>
   );
 }
@@ -119,13 +189,7 @@ export function AboutPage() {
               label="LinkedIn"
               value="jlvmoster"
             />
-            <ContactItem
-              href="mailto:jalo@moster.dev"
-              icon={MailIcon}
-              label="Email"
-              value="jalo@moster.dev"
-              className="border-t border-zinc-100 pt-5 dark:border-zinc-700/40"
-            />
+            <EmailContact />
           </ul>
         </div>
       </div>
