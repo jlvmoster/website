@@ -1,13 +1,24 @@
 import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
+import { createRoot, hydrateRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { App } from "./App";
 
-// biome-ignore lint/style/noNonNullAssertion: #root is defined in src/index.html
-createRoot(document.getElementById("root")!).render(
+const root = document.getElementById("root");
+if (!root) {
+  throw new Error("#root is missing from index.html");
+}
+
+const app = (
   <StrictMode>
     <BrowserRouter>
       <App />
     </BrowserRouter>
-  </StrictMode>,
+  </StrictMode>
 );
+
+// dist/about is prerendered. Every other shell, and the dev server, is empty.
+if (root.childElementCount > 0) {
+  hydrateRoot(root, app);
+} else {
+  createRoot(root).render(app);
+}

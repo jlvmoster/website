@@ -1,5 +1,10 @@
 import { getAllArticles } from "../content/articles";
 import { projects } from "../content/projects";
+import { careerExperiencePhrase } from "./careerYears";
+
+const experiencePhrase = careerExperiencePhrase();
+const experienceLead =
+  experiencePhrase.charAt(0).toUpperCase() + experiencePhrase.slice(1);
 
 export const SITE_ORIGIN = "https://moster.dev";
 export const OG_IMAGE_PATH = "/og-1.png";
@@ -29,8 +34,7 @@ export const routeMeta = {
   about: {
     path: "/about",
     title: "About — Jalo Moster",
-    description:
-      "Sr. Lead Software Engineer at Chick-fil-A. Seven years building data-intensive systems in Spark, Databricks, and Delta Lake.",
+    description: `Sr. Lead Software Engineer at Chick-fil-A. ${experienceLead} building data-intensive systems in Spark, Databricks, and Delta Lake.`,
     type: "website",
   },
   articles: {

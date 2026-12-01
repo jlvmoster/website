@@ -7,6 +7,16 @@ test("home page loads with the React root attached", async ({ page }) => {
   await expect(page.locator("#root")).toBeAttached();
 });
 
+test("about page states over 7 years of experience", async ({ page }) => {
+  await page.goto("/about");
+  await expect(page.getByText("over 7 years of experience")).toBeVisible();
+  await expect(
+    page.getByText(
+      "of experience designing and shipping data-intensive software.",
+    ),
+  ).toBeVisible();
+});
+
 test("hero copy renders verbatim", async ({ page }) => {
   await page.goto("/");
   await expect(

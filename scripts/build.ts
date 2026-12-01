@@ -14,6 +14,22 @@ import {
 
 await rm("dist", { recursive: true, force: true });
 
+async function prerenderAbout(file: string) {
+  const env: Record<string, string> = { NODE_ENV: "production" };
+  for (const [key, value] of Object.entries(process.env)) {
+    if (value !== undefined) env[key] = value;
+  }
+  env.NODE_ENV = "production";
+  const proc = Bun.spawn({
+    cmd: ["bun", "./scripts/prerenderAbout.ts", file],
+    env,
+    stdout: "inherit",
+    stderr: "inherit",
+  });
+  const code = await proc.exited;
+  if (code !== 0) throw new Error(`prerender about exited ${code}`);
+}
+
 const result = await Bun.build({
   entrypoints: ["src/index.html"],
   outdir: "dist",
@@ -46,6 +62,7 @@ for (const page of Object.values(routeMeta)) {
   const file =
     page.path === "/" ? "dist/index.html" : `dist${page.path}/index.html`;
   await emit(file, page);
+  if (page.path === "/about") await prerenderAbout(file);
 }
 
 for (const article of getAllArticles()) {
