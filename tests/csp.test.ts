@@ -1,11 +1,14 @@
 import { expect, test } from "bun:test";
 
 function inlineThemeScript(html: string): string {
-  const match = html.match(/<script>([\s\S]*?)<\/script>/);
-  if (!match?.[1]) {
+  const open = "<script>";
+  const close = "</script>";
+  const start = html.indexOf(open);
+  const end = html.indexOf(close, start + open.length);
+  if (start === -1 || end === -1) {
     throw new Error("src/index.html is missing the inline theme script");
   }
-  return match[1];
+  return html.slice(start + open.length, end);
 }
 
 test("vercel.json script-src hash matches the inline theme script", async () => {
