@@ -488,6 +488,47 @@ test("each route sets its own document title and description", async ({
   }
 });
 
+test("resume dates stay on one line at a 390px viewport", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+
+  const work = page.getByRole("heading", { name: "Work", exact: true });
+  await work.scrollIntoViewIfNeeded();
+  const dates = work.locator("xpath=..").locator("ol > li dd.font-mono");
+  await expect(dates).toHaveCount(4);
+
+  const lines = await dates.evaluateAll((nodes) =>
+    nodes.map((date) => {
+      const lineHeight = Number.parseFloat(getComputedStyle(date).lineHeight);
+      const range = document.createRange();
+      range.selectNodeContents(date);
+      const content = [...range.getClientRects()];
+      const textHeight =
+        Math.max(...content.map((rect) => rect.bottom)) -
+        Math.min(...content.map((rect) => rect.top));
+      const role = [...(date.parentElement?.querySelectorAll("dd") ?? [])].find(
+        (node) => node !== date && !node.classList.contains("w-full"),
+      );
+      return {
+        clientRects: date.getClientRects().length,
+        textHeight,
+        lineHeight,
+        sharesRoleLine:
+          role !== undefined &&
+          Math.abs(
+            role.getBoundingClientRect().top - date.getBoundingClientRect().top,
+          ) <= 1,
+      };
+    }),
+  );
+
+  for (const line of lines) {
+    expect(line.clientRects).toBe(1);
+    expect(line.textHeight).toBeLessThanOrEqual(line.lineHeight + 1);
+    expect(line.sharesRoleLine).toBe(true);
+  }
+});
+
 test("client-side navigation swaps document.title without a full reload", async ({
   page,
 }) => {
