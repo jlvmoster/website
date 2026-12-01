@@ -1,10 +1,18 @@
 import { expect, test } from "@playwright/test";
+import { careerExperiencePhrase } from "../../src/lib/careerYears";
 import { expectMobileMenuAboveAvatar } from "./mobile-menu-stack";
 
 test("home page loads with the React root attached", async ({ page }) => {
   const response = await page.goto("/");
   expect(response?.status()).toBe(200);
   await expect(page.locator("#root")).toBeAttached();
+});
+
+test("about page states the career length", async ({ page }) => {
+  await page.goto("/about");
+  await expect(
+    page.getByText(`${careerExperiencePhrase()} of experience`),
+  ).toBeVisible();
 });
 
 test("hero copy renders verbatim", async ({ page }) => {

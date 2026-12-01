@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { getAllArticles } from "../content/articles";
 import { projects } from "../content/projects";
+import { careerExperiencePhrase } from "./careerYears";
 import {
   absoluteUrl,
   indexablePages,
@@ -53,6 +54,14 @@ test("sitemap lists every route, every article slug, and every project slug", ()
     ...getAllArticles().map((article) => `/articles/${article.slug}`),
     ...projects.map((project) => `/projects/${project.slug}`),
   ]);
+});
+
+test("about description uses the career experience phrase", () => {
+  const phrase = careerExperiencePhrase();
+  const lead = phrase.charAt(0).toUpperCase() + phrase.slice(1);
+  expect(routeMeta.about.description).toBe(
+    `Sr. Lead Software Engineer at Chick-fil-A. ${lead} building data-intensive systems in Spark, Databricks, and Delta Lake.`,
+  );
 });
 
 test("social meta covers title, description, url, image, alt, and card type", () => {

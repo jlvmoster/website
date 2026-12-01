@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { careerExperiencePhrase } from "../../src/lib/careerYears";
 import { expectMobileMenuAboveAvatar } from "./mobile-menu-stack";
 
 test("built artifact serves the SPA shell", async ({ page }) => {
@@ -298,6 +299,12 @@ test("served HTML lists every route in the sitemap and stamps social meta", asyn
   const aboutIndex = await request.get("/about/index.html");
   expect(aboutIndex.status()).toBe(200);
   const aboutIndexHtml = await aboutIndex.text();
+  const experiencePhrase = careerExperiencePhrase();
+  const experienceLead =
+    experiencePhrase.charAt(0).toUpperCase() + experiencePhrase.slice(1);
+  expect(aboutIndexHtml).toContain(
+    `${experienceLead} building data-intensive systems in Spark, Databricks, and Delta Lake.`,
+  );
   expect(aboutIndexHtml.match(/<link\b[^>]*\brel="canonical"[^>]*>/g)).toEqual([
     '<link rel="canonical" href="https://moster.dev/about" />',
   ]);
