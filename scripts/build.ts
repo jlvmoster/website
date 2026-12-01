@@ -2,6 +2,14 @@ import { cp, mkdir, rm } from "node:fs/promises";
 import tailwindPlugin from "bun-plugin-tailwind";
 import { getAllArticles } from "../src/content/articles";
 import { projects } from "../src/content/projects";
+import {
+  articlePageMeta,
+  notFoundShell,
+  type PageMeta,
+  routeMeta,
+  sitemapXml,
+  stampDocument,
+} from "../src/lib/siteMeta";
 
 await rm("dist", { recursive: true, force: true });
 
@@ -23,27 +31,49 @@ if (!result.success) {
 }
 
 await cp("public", "dist", { recursive: true });
-// Vercel serves a root 404.html with status 404 when no file or rewrite matches.
-// Same shell as index.html, so the client `*` route still paints NotFoundPage.
-await cp("dist/index.html", "dist/404.html");
-// cleanUrls stays off, so <segment>/<slug>.html would not be /<segment>/<slug>.
-// <segment>/<slug>/index.html is that URL when trailingSlash is false.
-await emitSlugShells(
-  "articles",
-  getAllArticles().map((article) => article.slug),
-);
-await emitSlugShells(
-  "projects",
-  projects.map((project) => project.slug),
-);
 
-async function emitSlugShells(segment: string, slugs: string[]) {
-  for (const slug of slugs) {
-    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
-      throw new Error(`${segment} slug is not a single path segment: ${slug}`);
-    }
-    const dir = `dist/${segment}/${slug}`;
-    await mkdir(dir, { recursive: true });
-    await cp("dist/index.html", `${dir}/index.html`);
-  }
+const template = await Bun.file("dist/index.html").text();
+
+async function emit(file: string, meta: PageMeta) {
+  await mkdir(file.slice(0, file.lastIndexOf("/")), { recursive: true });
+  await Bun.write(file, stampDocument(template, meta));
 }
+
+// Files win over vercel.json rewrites. trailingSlash is false and cleanUrls
+// stays off, so dist/<route>/index.html is that URL.
+for (const page of Object.values(routeMeta)) {
+  const file =
+    page.path === "/" ? "dist/index.html" : `dist${page.path}/index.html`;
+  await emit(file, page);
+}
+
+for (const article of getAllArticles()) {
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(article.slug)) {
+    throw new Error(
+      `article slug is not a single path segment: ${article.slug}`,
+    );
+  }
+  await emit(
+    `dist/articles/${article.slug}/index.html`,
+    articlePageMeta(article),
+  );
+}
+
+for (const project of projects) {
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(project.slug)) {
+    throw new Error(
+      `project slug is not a single path segment: ${project.slug}`,
+    );
+  }
+  await emit(`dist/projects/${project.slug}/index.html`, {
+    path: `/projects/${project.slug}`,
+    title: `${project.name} — Jalo Moster`,
+    description: project.caseStudy.description,
+    type: "website",
+  });
+}
+
+// Vercel serves a root 404.html with status 404 when no file or rewrite matches.
+// Same shell as the app, so the client `*` route still paints NotFoundPage.
+await emit("dist/404.html", notFoundShell);
+await Bun.write("dist/sitemap.xml", sitemapXml());

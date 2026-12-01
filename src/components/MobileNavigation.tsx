@@ -22,7 +22,7 @@ export function MobileNavigation() {
     <>
       <button
         type="button"
-        className="group flex cursor-pointer items-center rounded-full bg-white/90 px-4 py-2 text-sm font-medium text-zinc-800 shadow-lg ring-1 shadow-zinc-800/5 ring-zinc-900/5 backdrop-blur-sm transition-[box-shadow,background-color,transform] duration-200 ease-out active:scale-[0.97] motion-reduce:active:scale-100 dark:bg-zinc-800/90 dark:text-zinc-200 dark:ring-white/10 dark:hover:ring-white/20"
+        className="group flex cursor-pointer items-center rounded-full bg-white/90 px-4 py-2 font-mono text-sm font-medium tracking-wide text-zinc-800 shadow-lg ring-1 shadow-zinc-800/5 ring-zinc-900/5 backdrop-blur-sm transition-[box-shadow,background-color,transform] duration-200 ease-out active:scale-[0.97] motion-reduce:active:scale-100 dark:bg-zinc-800/90 dark:text-zinc-200 dark:ring-white/10 dark:tracking-wider dark:hover:ring-white/20"
         onClick={() => setOpen(true)}
         aria-expanded={open}
         aria-haspopup="dialog"
@@ -56,7 +56,7 @@ export function MobileNavigation() {
                   </h2>
                 </div>
                 <nav className="mt-6">
-                  <ul className="-my-2 divide-y divide-zinc-100 text-base text-zinc-800 dark:divide-zinc-100/5 dark:text-zinc-300">
+                  <ul className="-my-2 divide-y divide-zinc-100 font-mono text-base tracking-wide text-zinc-800 dark:divide-zinc-100/5 dark:tracking-wider dark:text-zinc-300">
                     {navItems.map((item) => {
                       const active =
                         pathname === item.href ||

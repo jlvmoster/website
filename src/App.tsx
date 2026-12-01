@@ -2,6 +2,7 @@ import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 import { useEffect } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
+import { DocumentMeta } from "./components/DocumentMeta";
 import { LayoutShell } from "./components/LayoutShell";
 import { AboutPage } from "./pages/AboutPage";
 import { ArticlePage } from "./pages/ArticlePage";
@@ -46,6 +47,7 @@ export function App() {
   return (
     <LayoutShell>
       <ScrollToTop />
+      <DocumentMeta />
       <SpeedInsightsReporter />
       <WebAnalyticsReporter />
       <Routes>

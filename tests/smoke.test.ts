@@ -89,6 +89,9 @@ test("AboutPage renders per-route title and description", () => {
   expect(html).toMatch(
     /<meta name="description" content="Sr\. Lead Software Engineer at Chick-fil-A[^"]*"/,
   );
+  expect(html).toContain("mailto:jalo@moster.dev");
+  expect(html).toContain("I usually reply within two days");
+  expect(html).toContain('aria-live="polite"');
 });
 
 test("article detail renders dek, datetime, reading time, and no more-writing nav", () => {
