@@ -1,5 +1,7 @@
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { navItems } from "../content/nav";
+import { ATLANTA_TIME_SLOT, formatAtlantaTime } from "../lib/atlantaTime";
 import { clsx } from "../lib/clsx";
 import { ContainerInner, ContainerOuter } from "./Container";
 
@@ -8,6 +10,32 @@ const socialLinks = [
   { href: "https://instagram.com/jlvmoster", label: "Instagram" },
   { href: "https://linkedin.com/in/jlvmoster", label: "LinkedIn" },
 ] as const;
+
+function FooterClock() {
+  const [label, setLabel] = useState<string | null>(null);
+
+  useEffect(() => {
+    let timeoutId: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      setLabel(formatAtlantaTime(new Date()));
+      // New York is a whole number of hours from UTC, so this fires on the ET minute.
+      timeoutId = setTimeout(tick, 60_000 - (Date.now() % 60_000));
+    };
+    tick();
+    return () => clearTimeout(timeoutId);
+  }, []);
+
+  return (
+    <p className="font-mono whitespace-nowrap tabular-nums">
+      <span className="inline-grid">
+        <span className="invisible col-start-1 row-start-1" aria-hidden="true">
+          {ATLANTA_TIME_SLOT}
+        </span>
+        <time className="col-start-1 row-start-1">{label}</time>
+      </span>
+    </p>
+  );
+}
 
 export function Footer() {
   const { pathname } = useLocation();
@@ -58,9 +86,12 @@ export function Footer() {
                   </a>
                 </div>
               </div>
-              <p className="text-center text-sm text-zinc-500 sm:text-left dark:text-zinc-400">
-                © {new Date().getFullYear()} Jalo Moster. All rights reserved.
-              </p>
+              <div className="flex flex-col items-center justify-between gap-3 text-sm text-zinc-500 sm:flex-row dark:text-zinc-400">
+                <p className="text-center sm:text-left">
+                  © {new Date().getFullYear()} Jalo Moster. All rights reserved.
+                </p>
+                <FooterClock />
+              </div>
             </div>
           </ContainerInner>
         </div>
