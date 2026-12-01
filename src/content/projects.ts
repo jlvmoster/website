@@ -48,7 +48,7 @@ export const projects: Project[] = [
         },
         {
           heading: "The build",
-          body: "Bun runs the dev server, the tests, and the build. The UI is React 19 and react-router, styled with Tailwind v4. Vercel hosts the static files.\n\nEach route is a component in src/pages. Articles are typed TSX modules. scripts/dev.ts serves the site locally with hot reload. scripts/build.ts bundles src/index.html into dist, copies the public files, and writes a page shell for each known article and project, plus a 404 page. scripts/preview.ts serves that build. bun run check runs Biome and TypeScript. Playwright runs the browser tests.",
+          body: "Bun runs the dev server, the tests, and the build. The UI is React 19 and react-router, styled with Tailwind v4. Vercel hosts the static files.\n\nEach route is a component in src/pages. Articles are typed TSX modules. scripts/dev.ts serves the site locally with hot reload. scripts/build.ts bundles src/index.html into dist, copies the public files, and writes a page shell for each known article and project, plus a 404 page and sitemap.xml. It also stamps a title, description, and social card on each page. scripts/preview.ts serves that build. bun run check runs Biome and TypeScript. Playwright runs the browser tests.",
         },
       ],
       attributions: [

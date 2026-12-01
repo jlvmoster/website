@@ -10,6 +10,7 @@ import {
   type Project,
 } from "../content/projects";
 import { clsx } from "../lib/clsx";
+import { projectPageMeta } from "../lib/siteMeta";
 import { NotFoundPage } from "./NotFoundPage";
 
 const labelClass =
@@ -22,11 +23,12 @@ export function ProjectPage() {
   if (!project) return <NotFoundPage />;
 
   const { previous, next } = getAdjacentProjects(project.slug);
+  const meta = projectPageMeta(project);
 
   return (
     <Container className="mt-16 lg:mt-32">
-      <title>{`${project.name} — Jalo Moster`}</title>
-      <meta name="description" content={project.caseStudy.description} />
+      <title>{meta.title}</title>
+      <meta name="description" content={meta.description} />
       <div className="mx-auto max-w-2xl">
         <Link
           to="/projects"

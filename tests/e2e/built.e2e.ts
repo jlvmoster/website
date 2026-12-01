@@ -224,6 +224,7 @@ test("served HTML lists every route in the sitemap and stamps social meta", asyn
     "/articles",
     "/articles/hello-world",
     "/projects",
+    "/projects/moster-dev",
     "/uses",
   ];
   for (const path of paths) {

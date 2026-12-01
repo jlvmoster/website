@@ -6,6 +6,7 @@ import {
   articlePageMeta,
   notFoundShell,
   type PageMeta,
+  projectPageMeta,
   routeMeta,
   sitemapXml,
   stampDocument,
@@ -65,12 +66,10 @@ for (const project of projects) {
       `project slug is not a single path segment: ${project.slug}`,
     );
   }
-  await emit(`dist/projects/${project.slug}/index.html`, {
-    path: `/projects/${project.slug}`,
-    title: `${project.name} — Jalo Moster`,
-    description: project.caseStudy.description,
-    type: "website",
-  });
+  await emit(
+    `dist/projects/${project.slug}/index.html`,
+    projectPageMeta(project),
+  );
 }
 
 // Vercel serves a root 404.html with status 404 when no file or rewrite matches.
