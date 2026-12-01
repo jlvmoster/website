@@ -117,10 +117,8 @@ Card.Eyebrow = function CardEyebrow<T extends ElementType = "p">({
     <Component
       className={clsx(
         className,
-        "relative z-10 order-first mb-3 flex items-center text-sm",
-        accent
-          ? "font-medium tracking-wide text-accent"
-          : "text-zinc-400 dark:text-zinc-500",
+        "relative z-10 order-first mb-3 flex items-center font-mono text-sm tabular-nums tracking-wide dark:tracking-wider",
+        accent ? "font-medium text-accent" : "text-zinc-400 dark:text-zinc-500",
         decorate && "pl-3.5",
       )}
       {...(dateTime ? { dateTime } : {})}

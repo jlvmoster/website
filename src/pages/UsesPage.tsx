@@ -44,7 +44,7 @@ export function UsesPage() {
       />
       <nav
         aria-label="Uses categories"
-        className="mb-10 flex flex-wrap gap-x-5 gap-y-2 border-b border-zinc-100 pb-6 text-sm font-medium text-zinc-600 dark:border-zinc-700/40 dark:text-zinc-400"
+        className="mb-10 flex flex-wrap gap-x-5 gap-y-2 border-b border-zinc-100 pb-6 font-mono text-sm font-medium tracking-wide text-zinc-600 dark:border-zinc-700/40 dark:tracking-wider dark:text-zinc-400"
       >
         {uses.map((section) => {
           const id = slugify(section.category);
