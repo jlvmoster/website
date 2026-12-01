@@ -24,6 +24,13 @@ test("getAllArticles returns at least the hello-world placeholder", () => {
   expect(articles.some((article) => article.slug === "hello-world")).toBe(true);
 });
 
+test("getAllArticles lists how-i-built-moster-dev ahead of hello-world", () => {
+  const slugs = getAllArticles().map((article) => article.slug);
+  const built = slugs.indexOf("how-i-built-moster-dev");
+  expect(built).toBeGreaterThanOrEqual(0);
+  expect(built).toBeLessThan(slugs.indexOf("hello-world"));
+});
+
 test("getAdjacentArticles hides neighbors when only one article exists", () => {
   expect(
     getAdjacentArticles("hello-world", [stub("hello-world", "2026-05-18")]),

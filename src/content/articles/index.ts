@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import * as helloWorld from "./hello-world";
+import * as howIBuiltMosterDev from "./how-i-built-moster-dev";
 
 export type ArticleMeta = {
   title: string;
@@ -18,6 +19,7 @@ const modules: Record<
   { meta: ArticleMeta; default: ComponentType; readingMinutes: number }
 > = {
   "hello-world": helloWorld,
+  "how-i-built-moster-dev": howIBuiltMosterDev,
 };
 
 export function getAllArticles(): ArticleWithSlug[] {

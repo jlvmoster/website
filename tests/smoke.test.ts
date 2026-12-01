@@ -91,7 +91,7 @@ test("AboutPage renders per-route title and description", () => {
   );
 });
 
-test("article detail renders dek, datetime, reading time, and no more-writing nav", () => {
+test("article detail renders dek, datetime, reading time, and the newer article", () => {
   const html = renderToStaticMarkup(
     createElement(
       MemoryRouter,
@@ -105,5 +105,22 @@ test("article detail renders dek, datetime, reading time, and no more-writing na
   expect(text).toContain("Why this site exists and what's coming.");
   expect(html).toMatch(/<time[^>]*dateTime="2026-05-18"/);
   expect(html).toContain("1 min read");
-  expect(html).not.toContain("More writing");
+  expect(html).toContain("More writing");
+  expect(html).toContain("How I built moster.dev");
+  expect(html).toContain('href="/articles/how-i-built-moster-dev"');
+});
+
+test("how-i-built article renders its title, dek, and reading time", () => {
+  const html = renderToStaticMarkup(
+    createElement(
+      MemoryRouter,
+      { initialEntries: ["/articles/how-i-built-moster-dev"] },
+      createElement(App),
+    ),
+  );
+
+  expect(html).toContain("<title>How I built moster.dev — Jalo Moster</title>");
+  expect(html).toContain("The Bun pipeline");
+  expect(html).toContain("4 min read");
+  expect(html).toMatch(/<time[^>]*dateTime="2026-12-01"/);
 });

@@ -87,6 +87,7 @@ test("known routes return 200 and unknown paths return the not-found page at 404
     "/about",
     "/articles",
     "/articles/hello-world",
+    "/articles/how-i-built-moster-dev",
     "/projects",
     "/uses",
   ];
@@ -130,6 +131,15 @@ test("unknown article slugs return 404 and a known slug returns 200", async ({
   expect(known?.status()).toBe(200);
   await expect(
     page.getByRole("heading", { name: "Hello, world", level: 1 }),
+  ).toBeVisible();
+
+  const built = await page.goto("/articles/how-i-built-moster-dev");
+  expect(built?.status()).toBe(200);
+  await expect(
+    page.getByRole("heading", { name: "How I built moster.dev", level: 1 }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "The Bun pipeline" }),
   ).toBeVisible();
 
   const slashed = await page.request.get(`/articles/${slug}/`, {
