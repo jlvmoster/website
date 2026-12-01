@@ -1,0 +1,58 @@
+import { expect, test } from "bun:test";
+import {
+  getAdjacentProjects,
+  getProjectBySlug,
+  type Project,
+  projects,
+} from "./projects";
+
+function stub(slug: string): Project {
+  return {
+    slug,
+    name: slug,
+    description: slug,
+    link: { href: "https://example.com", label: slug },
+    logo: "/images/logos/moster.svg",
+    caseStudy: {
+      description: slug,
+      sections: [{ heading: slug, body: slug }],
+    },
+  };
+}
+
+test("projects include only the moster.dev case study", () => {
+  expect(projects.map((project) => project.slug)).toEqual(["moster-dev"]);
+  expect(getProjectBySlug("moster-dev")?.name).toBe("moster.dev");
+  expect(getProjectBySlug("todo")).toBeUndefined();
+  expect(getAdjacentProjects("moster-dev")).toEqual({});
+});
+
+test("project slugs are unique single path segments", () => {
+  const slugs = projects.map((project) => project.slug);
+  expect(new Set(slugs).size).toBe(slugs.length);
+  for (const slug of slugs) {
+    expect(slug).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+  }
+});
+
+test("getAdjacentProjects hides neighbors for a single project", () => {
+  expect(getAdjacentProjects("only", [stub("only")])).toEqual({});
+});
+
+test("getAdjacentProjects returns previous and next in list order", () => {
+  const list = [stub("first"), stub("middle"), stub("last")];
+
+  expect(getAdjacentProjects("first", list)).toEqual({
+    previous: undefined,
+    next: list[1],
+  });
+  expect(getAdjacentProjects("middle", list)).toEqual({
+    previous: list[0],
+    next: list[2],
+  });
+  expect(getAdjacentProjects("last", list)).toEqual({
+    previous: list[1],
+    next: undefined,
+  });
+  expect(getAdjacentProjects("missing", list)).toEqual({});
+});

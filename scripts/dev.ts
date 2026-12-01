@@ -1,4 +1,5 @@
 import index from "../src/index.html";
+import { sitemapXml } from "../src/lib/siteMeta";
 
 async function publicAsset(pathname: string): Promise<Response> {
   const path = decodeURIComponent(pathname);
@@ -23,6 +24,11 @@ const server = Bun.serve({
     "/cv.pdf": new Response(Bun.file("public/cv.pdf")),
     "/favicon.ico": new Response(Bun.file("public/favicon.ico")),
     "/robots.txt": new Response(Bun.file("public/robots.txt")),
+    "/sitemap.xml": () =>
+      new Response(sitemapXml(), {
+        headers: { "content-type": "application/xml; charset=utf-8" },
+      }),
+    "/og-1.png": new Response(Bun.file("public/og-1.png")),
     "/*": index,
   },
 });

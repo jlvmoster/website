@@ -87,7 +87,9 @@ test("known routes return 200 and unknown paths return the not-found page at 404
     "/about",
     "/articles",
     "/articles/hello-world",
+    "/articles/how-i-built-moster-dev",
     "/projects",
+    "/projects/moster-dev",
     "/uses",
   ];
   for (const path of known) {
@@ -119,6 +121,35 @@ test("known routes return 200 and unknown paths return the not-found page at 404
   await expect(
     page.getByRole("heading", { name: "Page not found." }),
   ).toBeVisible();
+  await expect(page.locator("meta[property='og:url']")).toHaveCount(0);
+  await expect(page.locator("meta[name='twitter:url']")).toHaveCount(0);
+  await expect(page.locator("link[rel='canonical']")).toHaveCount(0);
+  await expect(page.locator("meta[name='description']")).toHaveCount(1);
+});
+
+test("unknown project slugs return 404 and a known slug returns 200", async ({
+  page,
+}) => {
+  const known = await page.goto("/projects/moster-dev");
+  expect(known?.status()).toBe(200);
+  await expect(
+    page.getByRole("heading", { name: "moster.dev", level: 1 }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Back to projects" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "More projects" }),
+  ).toHaveCount(0);
+
+  const removed = await page.goto("/projects/todo");
+  expect(removed?.status()).toBe(404);
+
+  const missing = await page.goto("/projects/this-slug-does-not-exist");
+  expect(missing?.status()).toBe(404);
+  await expect(
+    page.getByRole("heading", { name: "Page not found." }),
+  ).toBeVisible();
 });
 
 test("unknown article slugs return 404 and a known slug returns 200", async ({
@@ -130,6 +161,15 @@ test("unknown article slugs return 404 and a known slug returns 200", async ({
   expect(known?.status()).toBe(200);
   await expect(
     page.getByRole("heading", { name: "Hello, world", level: 1 }),
+  ).toBeVisible();
+
+  const built = await page.goto("/articles/how-i-built-moster-dev");
+  expect(built?.status()).toBe(200);
+  await expect(
+    page.getByRole("heading", { name: "How I built moster.dev", level: 1 }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "The bot team" }),
   ).toBeVisible();
 
   const slashed = await page.request.get(`/articles/${slug}/`, {
@@ -180,6 +220,128 @@ test("built mobile menu links paint above the hero avatar", async ({
   await test.step("/uses", async () => {
     await expectMobileMenuAboveAvatar(page, "/uses");
   });
+});
+
+test("served HTML lists every route in the sitemap and stamps social meta", async ({
+  request,
+}) => {
+  const sitemap = await request.get("/sitemap.xml");
+  expect(sitemap.status()).toBe(200);
+  expect(sitemap.headers()["content-type"] ?? "").toContain("xml");
+  const xml = await sitemap.text();
+  const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
+    (match) => match[1],
+  );
+  const paths = [
+    "/",
+    "/about",
+    "/articles",
+    "/articles/hello-world",
+    "/projects",
+    "/projects/moster-dev",
+    "/uses",
+  ];
+  for (const path of paths) {
+    const loc =
+      path === "/" ? "https://moster.dev/" : `https://moster.dev${path}`;
+    expect(locs).toContain(loc);
+  }
+  expect(locs.length).toBeGreaterThanOrEqual(paths.length);
+
+  const robots = await request.get("/robots.txt");
+  expect(await robots.text()).toContain(
+    "Sitemap: https://moster.dev/sitemap.xml",
+  );
+
+  const image = await request.get("/og-1.png");
+  expect(image.status()).toBe(200);
+  expect(image.headers()["content-type"] ?? "").toContain("image/png");
+  expect((await image.body()).byteLength).toBeGreaterThan(1000);
+
+  for (const loc of locs) {
+    const path = new URL(loc ?? "https://moster.dev/").pathname;
+    const response = await request.get(path);
+    expect(response.status()).toBe(200);
+    const html = await response.text();
+    const title = html.match(/<title>([^<]*)<\/title>/)?.[1];
+    expect(title).toBeTruthy();
+    expect(html).toContain(`property="og:title" content="${title}"`);
+    expect(html).toContain(`name="twitter:title" content="${title}"`);
+    expect(html).toContain(`property="og:url" content="${loc}"`);
+    expect(html).toContain(`name="twitter:url" content="${loc}"`);
+    expect(html).toContain(
+      'property="og:image" content="https://moster.dev/og-1.png"',
+    );
+    expect(html).toContain(
+      'name="twitter:image" content="https://moster.dev/og-1.png"',
+    );
+    expect(html).toContain('name="twitter:card" content="summary_large_image"');
+    const description = html.match(
+      /property="og:description" content="([^"]+)"/,
+    )?.[1];
+    const alt = html.match(/property="og:image:alt" content="([^"]+)"/)?.[1];
+    expect(description).toBeTruthy();
+    expect(alt).toBeTruthy();
+    expect(html).toContain(
+      `name="twitter:description" content="${description}"`,
+    );
+    expect(html).toContain(`name="twitter:image:alt" content="${alt}"`);
+    expect(html).toContain('property="og:image:width" content="1200"');
+    expect(html).toContain('property="og:image:height" content="630"');
+    expect(html.match(/<meta\b[^>]*\bname="description"/g)).toHaveLength(1);
+    const canonical = html.match(/<link\b[^>]*\brel="canonical"[^>]*>/g);
+    expect(canonical).toHaveLength(1);
+    expect(canonical?.[0]).toContain(`href="${loc}"`);
+    expect(canonical?.[0]).not.toContain("index.html");
+  }
+
+  const aboutIndex = await request.get("/about/index.html");
+  expect(aboutIndex.status()).toBe(200);
+  const aboutIndexHtml = await aboutIndex.text();
+  expect(aboutIndexHtml.match(/<link\b[^>]*\brel="canonical"[^>]*>/g)).toEqual([
+    '<link rel="canonical" href="https://moster.dev/about" />',
+  ]);
+
+  const notFound = await request.get("/some-unknown-path");
+  expect(notFound.status()).toBe(404);
+  const notFoundHtml = await notFound.text();
+  const notFoundMetas = notFoundHtml.match(/<meta\b[^>]*>/gi) ?? [];
+  expect(notFoundMetas.some((tag) => tag.includes('property="og:url"'))).toBe(
+    false,
+  );
+  expect(notFoundMetas.some((tag) => tag.includes('name="twitter:url"'))).toBe(
+    false,
+  );
+  expect(notFoundHtml.match(/<link\b[^>]*\brel="canonical"/gi)).toBeNull();
+});
+
+test("client navigation updates og:title without a new document", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.evaluate(() => {
+    (window as unknown as { __navMarker: string }).__navMarker = "kept";
+  });
+  await page.locator("footer a[href='/about']").click();
+  await expect(page).toHaveURL(/\/about$/);
+  await expect(page.locator("meta[property='og:title']")).toHaveAttribute(
+    "content",
+    "About — Jalo Moster",
+  );
+  await expect(page.locator("meta[property='og:url']")).toHaveAttribute(
+    "content",
+    "https://moster.dev/about",
+  );
+  await expect(page.locator("meta[name='description']")).toHaveCount(1);
+  await expect(page.locator("link[rel='canonical']")).toHaveCount(1);
+  await expect(page.locator("link[rel='canonical']")).toHaveAttribute(
+    "href",
+    "https://moster.dev/about",
+  );
+  const marker = await page.evaluate(
+    () => (window as unknown as { __navMarker?: string }).__navMarker,
+  );
+  expect(marker).toBe("kept");
 });
 
 test("built artifact serves /cv.pdf as a PDF", async ({ request }) => {

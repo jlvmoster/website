@@ -32,7 +32,7 @@ test("App renders without throwing and contains the canonical home content", () 
   expect(html).toContain("Back to top");
 });
 
-test("HomePage renders per-route title and description", () => {
+test("HomePage renders the per-route title", () => {
   const html = renderToStaticMarkup(
     createElement(MemoryRouter, { initialEntries: ["/"] }, createElement(App)),
   );
@@ -40,9 +40,7 @@ test("HomePage renders per-route title and description", () => {
   expect(html).toContain(
     "<title>Jalo Moster — Software Engineer at Chick-fil-A</title>",
   );
-  expect(html).toMatch(
-    /<meta name="description" content="Personal site of Jalo Moster[^"]*"/,
-  );
+  expect(html).not.toMatch(/<meta\b[^>]*\bname="description"/);
 });
 
 test("UsesPage lists i-have-adhd between ponytail and context7, and Mobbin with the UI/UX skills", () => {
@@ -76,7 +74,7 @@ test("UsesPage lists i-have-adhd between ponytail and context7, and Mobbin with 
   expect(emil).toBeGreaterThan(mobbin);
 });
 
-test("AboutPage renders per-route title and description", () => {
+test("AboutPage renders the per-route title", () => {
   const html = renderToStaticMarkup(
     createElement(
       MemoryRouter,
@@ -86,12 +84,12 @@ test("AboutPage renders per-route title and description", () => {
   );
 
   expect(html).toContain("<title>About — Jalo Moster</title>");
-  expect(html).toMatch(
-    /<meta name="description" content="Sr\. Lead Software Engineer at Chick-fil-A[^"]*"/,
-  );
+  expect(html).toContain("mailto:jalo@moster.dev");
+  expect(html).toContain("I usually reply within two days");
+  expect(html).toContain('aria-live="polite"');
 });
 
-test("article detail renders dek, datetime, reading time, and no more-writing nav", () => {
+test("article detail renders dek, datetime, reading time, and the newer article", () => {
   const html = renderToStaticMarkup(
     createElement(
       MemoryRouter,
@@ -105,5 +103,24 @@ test("article detail renders dek, datetime, reading time, and no more-writing na
   expect(text).toContain("Why this site exists and what's coming.");
   expect(html).toMatch(/<time[^>]*dateTime="2026-05-18"/);
   expect(html).toContain("1 min read");
-  expect(html).not.toContain("More writing");
+  expect(html).toContain("More writing");
+  expect(html).toContain("How I built moster.dev");
+  expect(html).toContain('href="/articles/how-i-built-moster-dev"');
+});
+
+test("how-i-built article renders its title, dek, and reading time", () => {
+  const html = renderToStaticMarkup(
+    createElement(
+      MemoryRouter,
+      { initialEntries: ["/articles/how-i-built-moster-dev"] },
+      createElement(App),
+    ),
+  );
+
+  expect(html).toContain("<title>How I built moster.dev — Jalo Moster</title>");
+  expect(html).toContain(
+    "Why I built moster.dev, the stack I chose, and the bot team that helps me ship it.",
+  );
+  expect(html).toContain("3 min read");
+  expect(html).toMatch(/<time[^>]*dateTime="2026-12-01"/);
 });

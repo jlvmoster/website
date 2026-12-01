@@ -43,10 +43,10 @@ export function ArticleLayout({
               <p className="mt-4 text-base leading-relaxed text-zinc-600 dark:text-zinc-400">
                 {article.description}
               </p>
-              <div className="order-first flex items-center text-sm">
+              <div className="order-first flex items-center font-mono text-sm tabular-nums tracking-wide dark:tracking-wider">
                 <time
                   dateTime={article.date}
-                  className="flex items-center font-medium tracking-wide text-accent"
+                  className="flex items-center font-medium text-accent"
                 >
                   <span className="h-4 w-0.5 rounded-full bg-accent/50" />
                   <span className="ml-3">{formatDate(article.date)}</span>

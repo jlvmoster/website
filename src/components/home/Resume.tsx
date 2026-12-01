@@ -24,7 +24,7 @@ export function Resume() {
                 {role.title}
               </dd>
               <dt className="sr-only">Date</dt>
-              <dd className="ml-auto text-xs text-zinc-500 dark:text-zinc-400">
+              <dd className="ml-auto font-mono text-xs tabular-nums tracking-wide text-zinc-500 dark:tracking-wider dark:text-zinc-400">
                 <time dateTime={role.start}>{role.start}</time>{" "}
                 <span aria-hidden="true">—</span>{" "}
                 {role.end === "Present" ? (
