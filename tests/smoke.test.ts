@@ -3,6 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { App } from "../src/App";
+import { careerExperiencePhrase } from "../src/lib/careerYears";
 
 test("App renders without throwing and contains the canonical home content", () => {
   const html = renderToStaticMarkup(
@@ -84,6 +85,10 @@ test("AboutPage renders the per-route title", () => {
   );
 
   expect(html).toContain("<title>About — Jalo Moster</title>");
+  expect(html).toContain(careerExperiencePhrase());
+  expect(html).toContain(
+    "of experience designing and shipping data-intensive software.",
+  );
   expect(html).toContain("mailto:jalo@moster.dev");
   expect(html).toContain("I usually reply within two days");
   expect(html).toContain('aria-live="polite"');
