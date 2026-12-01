@@ -121,6 +121,10 @@ test("known routes return 200 and unknown paths return the not-found page at 404
   await expect(
     page.getByRole("heading", { name: "Page not found." }),
   ).toBeVisible();
+  await expect(page.locator("meta[property='og:url']")).toHaveCount(0);
+  await expect(page.locator("meta[name='twitter:url']")).toHaveCount(0);
+  await expect(page.locator("link[rel='canonical']")).toHaveCount(0);
+  await expect(page.locator("meta[name='description']")).toHaveCount(1);
 });
 
 test("unknown project slugs return 404 and a known slug returns 200", async ({
@@ -284,7 +288,31 @@ test("served HTML lists every route in the sitemap and stamps social meta", asyn
     expect(html).toContain(`name="twitter:image:alt" content="${alt}"`);
     expect(html).toContain('property="og:image:width" content="1200"');
     expect(html).toContain('property="og:image:height" content="630"');
+    expect(html.match(/<meta\b[^>]*\bname="description"/g)).toHaveLength(1);
+    const canonical = html.match(/<link\b[^>]*\brel="canonical"[^>]*>/g);
+    expect(canonical).toHaveLength(1);
+    expect(canonical?.[0]).toContain(`href="${loc}"`);
+    expect(canonical?.[0]).not.toContain("index.html");
   }
+
+  const aboutIndex = await request.get("/about/index.html");
+  expect(aboutIndex.status()).toBe(200);
+  const aboutIndexHtml = await aboutIndex.text();
+  expect(aboutIndexHtml.match(/<link\b[^>]*\brel="canonical"[^>]*>/g)).toEqual([
+    '<link rel="canonical" href="https://moster.dev/about" />',
+  ]);
+
+  const notFound = await request.get("/some-unknown-path");
+  expect(notFound.status()).toBe(404);
+  const notFoundHtml = await notFound.text();
+  const notFoundMetas = notFoundHtml.match(/<meta\b[^>]*>/gi) ?? [];
+  expect(notFoundMetas.some((tag) => tag.includes('property="og:url"'))).toBe(
+    false,
+  );
+  expect(notFoundMetas.some((tag) => tag.includes('name="twitter:url"'))).toBe(
+    false,
+  );
+  expect(notFoundHtml.match(/<link\b[^>]*\brel="canonical"/gi)).toBeNull();
 });
 
 test("client navigation updates og:title without a new document", async ({
@@ -302,6 +330,12 @@ test("client navigation updates og:title without a new document", async ({
   );
   await expect(page.locator("meta[property='og:url']")).toHaveAttribute(
     "content",
+    "https://moster.dev/about",
+  );
+  await expect(page.locator("meta[name='description']")).toHaveCount(1);
+  await expect(page.locator("link[rel='canonical']")).toHaveCount(1);
+  await expect(page.locator("link[rel='canonical']")).toHaveAttribute(
+    "href",
     "https://moster.dev/about",
   );
   const marker = await page.evaluate(

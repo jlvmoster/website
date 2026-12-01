@@ -12,7 +12,6 @@ export function ArticlePage() {
     return (
       <Container className="mt-16 sm:mt-32">
         <title>{articleNotFound.title}</title>
-        <meta name="description" content={articleNotFound.description} />
         <h1 className="text-4xl font-bold tracking-tight text-zinc-800 sm:text-5xl dark:text-zinc-100">
           Article not found.
         </h1>
@@ -40,7 +39,6 @@ export function ArticlePage() {
       next={next}
     >
       <title>{meta.title}</title>
-      <meta name="description" content={meta.description} />
       <article.Component />
     </ArticleLayout>
   );

@@ -28,7 +28,6 @@ export function ProjectPage() {
   return (
     <Container className="mt-16 lg:mt-32">
       <title>{meta.title}</title>
-      <meta name="description" content={meta.description} />
       <div className="mx-auto max-w-2xl">
         <Link
           to="/projects"

@@ -12,7 +12,6 @@ export function ProjectsPage() {
       intro="A short list of side projects, write-ups, and infrastructure I've worked on outside of my day job. Expect this list to grow as I ship more."
     >
       <title>{routeMeta.projects.title}</title>
-      <meta name="description" content={routeMeta.projects.description} />
       <ul
         className={clsx(
           "grid grid-cols-1 gap-x-12 gap-y-16",

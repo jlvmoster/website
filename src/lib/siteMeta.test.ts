@@ -5,6 +5,7 @@ import {
   absoluteUrl,
   indexablePages,
   metaForPathname,
+  notFoundShell,
   OG_IMAGE_ALT,
   OG_IMAGE_HEIGHT,
   OG_IMAGE_PATH,
@@ -103,6 +104,12 @@ test("social meta covers title, description, url, image, alt, and card type", ()
   expect(metaForPathname("/projects/missing").title).toBe(
     "Not found — Jalo Moster",
   );
+  expect(
+    socialMetaEntries(notFoundShell).map((entry) => entry.key),
+  ).not.toContain("og:url");
+  expect(
+    socialMetaEntries(notFoundShell).map((entry) => entry.key),
+  ).not.toContain("twitter:url");
 });
 
 test("stampDocument replaces title and social tags", () => {
@@ -119,8 +126,45 @@ test("stampDocument replaces title and social tags", () => {
   expect(stamped).toContain(
     'property="og:description" content="a &lt;b&gt; &amp; c"',
   );
+  expect(stamped).toContain('name="description" content="a &lt;b&gt; &amp; c"');
+  expect(stamped).toContain('rel="canonical" href="https://moster.dev/"');
   expect(stamped).not.toContain('content="Old"');
   expect(stamped.match(/property="og:title"/g)?.length).toBe(1);
+  expect(stamped.match(/name="description"/g)?.length).toBe(1);
+  expect(stamped.match(/rel="canonical"/g)?.length).toBe(1);
+});
+
+test("build shells stamp one description and a clean canonical", () => {
+  const shell =
+    "<!doctype html><head><title>Old</title><!-- site-meta --></head><body></body>";
+
+  for (const page of indexablePages()) {
+    const html = stampDocument(shell, page);
+    const url = absoluteUrl(page.path);
+    expect(html.match(/<meta\b[^>]*name="description"/g)).toHaveLength(1);
+    expect(html).toContain(
+      `<meta name="description" content="${page.description}" />`,
+    );
+    expect(html.match(/rel="canonical"/g)).toHaveLength(1);
+    expect(html).toContain(`<link rel="canonical" href="${url}" />`);
+    expect(html).not.toContain("index.html");
+    expect(url.endsWith("/")).toBe(page.path === "/");
+    const again = stampDocument(html, page);
+    expect(again.match(/name="description"/g)).toHaveLength(1);
+    expect(again.match(/rel="canonical"/g)).toHaveLength(1);
+  }
+
+  const missing = stampDocument(shell, notFoundShell);
+  expect(missing.match(/name="description"/g)).toHaveLength(1);
+  expect(missing).toContain(
+    `<meta name="description" content="${notFoundShell.description}" />`,
+  );
+  expect(missing).not.toContain("og:url");
+  expect(missing).not.toContain("twitter:url");
+  expect(missing).not.toContain("canonical");
+  expect(absoluteUrl(metaForPathname("/about/").path)).toBe(
+    "https://moster.dev/about",
+  );
 });
 
 test("robots.txt points at the sitemap and the og image is 1200x630", async () => {

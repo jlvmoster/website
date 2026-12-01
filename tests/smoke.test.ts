@@ -32,7 +32,7 @@ test("App renders without throwing and contains the canonical home content", () 
   expect(html).toContain("Back to top");
 });
 
-test("HomePage renders per-route title and description", () => {
+test("HomePage renders the per-route title", () => {
   const html = renderToStaticMarkup(
     createElement(MemoryRouter, { initialEntries: ["/"] }, createElement(App)),
   );
@@ -40,9 +40,7 @@ test("HomePage renders per-route title and description", () => {
   expect(html).toContain(
     "<title>Jalo Moster — Software Engineer at Chick-fil-A</title>",
   );
-  expect(html).toMatch(
-    /<meta name="description" content="Personal site of Jalo Moster[^"]*"/,
-  );
+  expect(html).not.toMatch(/<meta\b[^>]*\bname="description"/);
 });
 
 test("UsesPage lists i-have-adhd between ponytail and context7, and Mobbin with the UI/UX skills", () => {
@@ -76,7 +74,7 @@ test("UsesPage lists i-have-adhd between ponytail and context7, and Mobbin with 
   expect(emil).toBeGreaterThan(mobbin);
 });
 
-test("AboutPage renders per-route title and description", () => {
+test("AboutPage renders the per-route title", () => {
   const html = renderToStaticMarkup(
     createElement(
       MemoryRouter,
@@ -86,9 +84,6 @@ test("AboutPage renders per-route title and description", () => {
   );
 
   expect(html).toContain("<title>About — Jalo Moster</title>");
-  expect(html).toMatch(
-    /<meta name="description" content="Sr\. Lead Software Engineer at Chick-fil-A[^"]*"/,
-  );
   expect(html).toContain("mailto:jalo@moster.dev");
   expect(html).toContain("I usually reply within two days");
   expect(html).toContain('aria-live="polite"');
