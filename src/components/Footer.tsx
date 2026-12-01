@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { navItems } from "../content/nav";
-import { ATLANTA_TIME_SLOT, formatAtlantaTime } from "../lib/atlantaTime";
+import {
+  ATLANTA_PREFIX,
+  ATLANTA_TIME_SLOT,
+  formatAtlantaClock,
+} from "../lib/atlantaTime";
 import { clsx } from "../lib/clsx";
 import { ContainerInner, ContainerOuter } from "./Container";
 
@@ -25,18 +29,26 @@ function FooterClock() {
     return () => clearTimeout(timeoutId);
   }, []);
 
+  return <FooterClockFace instant={instant} />;
+}
+
+export function FooterClockFace({ instant }: { instant: Date | null }) {
   return (
     <p className="font-mono whitespace-nowrap tabular-nums">
       <span className="inline-grid">
         <span className="invisible col-start-1 row-start-1" aria-hidden="true">
           {ATLANTA_TIME_SLOT}
         </span>
-        <time
-          className="col-start-1 row-start-1"
-          dateTime={instant?.toISOString()}
-        >
-          {instant ? formatAtlantaTime(instant) : null}
-        </time>
+        <span className="col-start-1 row-start-1">
+          {instant
+            ? [
+                ATLANTA_PREFIX,
+                <time key="clock" dateTime={instant.toISOString()}>
+                  {formatAtlantaClock(instant)}
+                </time>,
+              ]
+            : [<time key="clock" />]}
+        </span>
       </span>
     </p>
   );

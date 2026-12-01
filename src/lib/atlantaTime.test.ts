@@ -2,8 +2,13 @@ import { expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
-import { Footer } from "../components/Footer";
-import { ATLANTA_TIME_SLOT, formatAtlantaTime } from "./atlantaTime";
+import { Footer, FooterClockFace } from "../components/Footer";
+import {
+  ATLANTA_PREFIX,
+  ATLANTA_TIME_SLOT,
+  formatAtlantaClock,
+  formatAtlantaTime,
+} from "./atlantaTime";
 
 test("formatAtlantaTime prints Atlanta as 24-hour ET", () => {
   expect(formatAtlantaTime(new Date("2026-01-15T15:04:00Z"))).toBe(
@@ -43,6 +48,22 @@ test("footer clock reserves its slot and omits a live time during SSR", () => {
   );
 
   expect(html.match(/Atlanta, GA · 00:00 ET/g)?.length).toBe(1);
-  expect(html).toContain('<time class="col-start-1 row-start-1"></time>');
+  const timeText = html.match(/<time\b[^>]*>([^<]*)<\/time>/)?.[1];
+  expect(timeText).toBe("");
   expect(html).not.toContain("datetime=");
+});
+
+test("footer time element contains only the clock", () => {
+  const html = renderToStaticMarkup(
+    createElement(FooterClockFace, {
+      instant: new Date("2026-01-15T15:04:00Z"),
+    }),
+  );
+  const timeText = html.match(/<time\b[^>]*>([^<]*)<\/time>/)?.[1];
+  expect(timeText).toBe("10:04 ET");
+  expect(timeText).toBe(formatAtlantaClock(new Date("2026-01-15T15:04:00Z")));
+  expect(timeText).not.toContain("Atlanta");
+  expect(html).toContain(`${ATLANTA_PREFIX}<time`);
+  expect(html).toContain(ATLANTA_TIME_SLOT);
+  expect(html).toContain("2026-01-15T15:04:00.000Z");
 });

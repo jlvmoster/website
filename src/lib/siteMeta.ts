@@ -13,6 +13,8 @@ export type PageMeta = {
   description: string;
   type: "website" | "article";
   lastmod?: string;
+  /** 404 shell: no canonical, og:url, or twitter:url. */
+  omitUrl?: boolean;
 };
 
 export const routeMeta = {
@@ -58,6 +60,7 @@ export const notFoundShell = {
   title: "Not found — Jalo Moster",
   description: "That page doesn't exist.",
   type: "website",
+  omitUrl: true,
 } as const satisfies PageMeta;
 
 export const articleNotFound = {
@@ -131,7 +134,7 @@ export type SocialMetaEntry = {
 export function socialMetaEntries(meta: PageMeta): SocialMetaEntry[] {
   const url = absoluteUrl(meta.path);
   const image = absoluteUrl(OG_IMAGE_PATH);
-  return [
+  const entries: SocialMetaEntry[] = [
     { attr: "property", key: "og:title", content: meta.title },
     { attr: "property", key: "og:description", content: meta.description },
     { attr: "property", key: "og:url", content: url },
@@ -155,6 +158,10 @@ export function socialMetaEntries(meta: PageMeta): SocialMetaEntry[] {
     { attr: "name", key: "twitter:image", content: image },
     { attr: "name", key: "twitter:image:alt", content: OG_IMAGE_ALT },
   ];
+  if (!meta.omitUrl) return entries;
+  return entries.filter(
+    (entry) => entry.key !== "og:url" && entry.key !== "twitter:url",
+  );
 }
 
 function escapeText(value: string): string {
@@ -190,15 +197,30 @@ export function sitemapXml(pages: PageMeta[] = indexablePages()): string {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
 
+function shellMarkup(meta: PageMeta): string {
+  const tags = [
+    `<meta name="description" content="${escapeAttr(meta.description)}" />`,
+  ];
+  if (!meta.omitUrl) {
+    tags.push(
+      `<link rel="canonical" href="${escapeAttr(absoluteUrl(meta.path))}" />`,
+    );
+  }
+  tags.push(socialMetaMarkup(meta));
+  return tags.join("\n    ");
+}
+
 export function stampDocument(html: string, meta: PageMeta): string {
   const title = `<title>${escapeText(meta.title)}</title>`;
-  const block = socialMetaMarkup(meta);
+  const block = shellMarkup(meta);
   const next = html
     .replace(/<title>[\s\S]*?<\/title>/i, title)
     .replace(
       /\s*<meta\b[^>]*\b(?:property|name)=["'](?:og:|twitter:)[^"']*["'][^>]*>/gi,
       "",
-    );
+    )
+    .replace(/\s*<meta\b[^>]*\bname=["']description["'][^>]*>/gi, "")
+    .replace(/\s*<link\b[^>]*\brel=["']canonical["'][^>]*>/gi, "");
   if (next.includes("<!-- site-meta -->")) {
     return next.replace(
       "<!-- site-meta -->",

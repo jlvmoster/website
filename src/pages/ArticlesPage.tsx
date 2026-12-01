@@ -43,7 +43,6 @@ export function ArticlesPage() {
       intro="A growing collection of write-ups on the work I do at Chick-fil-A, the tools I rely on, and the side projects that catch my attention."
     >
       <title>{routeMeta.articles.title}</title>
-      <meta name="description" content={routeMeta.articles.description} />
       <div className="md:border-l md:border-zinc-100 md:pl-6 md:dark:border-zinc-700/40">
         <div className="flex max-w-3xl flex-col space-y-12">
           {articles.map((article) => (
