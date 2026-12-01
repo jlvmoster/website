@@ -12,12 +12,12 @@ const socialLinks = [
 ] as const;
 
 function FooterClock() {
-  const [label, setLabel] = useState<string | null>(null);
+  const [instant, setInstant] = useState<Date | null>(null);
 
   useEffect(() => {
     let timeoutId: ReturnType<typeof setTimeout>;
     const tick = () => {
-      setLabel(formatAtlantaTime(new Date()));
+      setInstant(new Date());
       // New York is a whole number of hours from UTC, so this fires on the ET minute.
       timeoutId = setTimeout(tick, 60_000 - (Date.now() % 60_000));
     };
@@ -31,7 +31,12 @@ function FooterClock() {
         <span className="invisible col-start-1 row-start-1" aria-hidden="true">
           {ATLANTA_TIME_SLOT}
         </span>
-        <time className="col-start-1 row-start-1">{label}</time>
+        <time
+          className="col-start-1 row-start-1"
+          dateTime={instant?.toISOString()}
+        >
+          {instant ? formatAtlantaTime(instant) : null}
+        </time>
       </span>
     </p>
   );

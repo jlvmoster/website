@@ -44,4 +44,5 @@ test("footer clock reserves its slot and omits a live time during SSR", () => {
 
   expect(html.match(/Atlanta, GA · 00:00 ET/g)?.length).toBe(1);
   expect(html).toContain('<time class="col-start-1 row-start-1"></time>');
+  expect(html).not.toContain("datetime=");
 });
