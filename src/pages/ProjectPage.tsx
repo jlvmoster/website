@@ -86,10 +86,8 @@ export function ProjectPage() {
 }
 
 function AttributionList({ groups }: { groups: CaseStudyGroup[] }) {
-  const mobbin = groups.filter((group) =>
-    group.links.some((link) => link.href.includes("mobbin.com")),
-  );
-  const rest = groups.filter((group) => !mobbin.includes(group));
+  const mobbin = groups.filter((group) => group.source === "mobbin");
+  const rest = groups.filter((group) => group.source !== "mobbin");
 
   return (
     <section>

@@ -11,6 +11,7 @@ export type CaseStudyLink = {
 export type CaseStudyGroup = {
   label: string;
   note?: string;
+  source?: "mobbin";
   links: CaseStudyLink[];
 };
 
@@ -73,6 +74,7 @@ export const projects: Project[] = [
         },
         {
           label: "Footer clock",
+          source: "mobbin",
           links: [
             {
               label: "Open",
@@ -90,6 +92,7 @@ export const projects: Project[] = [
         },
         {
           label: "Mono labels",
+          source: "mobbin",
           links: [
             {
               label: "Quartz",
@@ -107,6 +110,7 @@ export const projects: Project[] = [
         },
         {
           label: "Case-study pages",
+          source: "mobbin",
           links: [
             {
               label: "Chronicle",
@@ -124,6 +128,7 @@ export const projects: Project[] = [
         },
         {
           label: "Click-to-copy email",
+          source: "mobbin",
           links: [
             {
               label: "Square",
