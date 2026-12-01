@@ -39,16 +39,16 @@ bun run dev              # http://localhost:3000 with HMR
 
 ## Routes
 
-| Path              | What                                                                                                                        |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `/`               | Hero (verbatim "my pleasure" copy, three socials, and mailto), 4 most-recent articles, Resume timeline + Download CV.       |
-| `/about`          | Portrait + multi-paragraph bio + social column with mailto.                                                                 |
-| `/articles`       | Reverse-chronological list of typed TSX article modules.                                                                    |
-| `/articles/:slug` | Individual article rendered via `ArticleLayout` + `<Prose>` (back-arrow navigates to `/articles`).                          |
-| `/projects`       | Grid of project cards. Each card links to that project's case study.                                                        |
-| `/projects/:slug` | Case study from typed project content, with previous/next neighbors and "Back to projects". Unknown slugs use the site 404. |
-| `/uses`           | Section-based list of hardware, AI tools, and skills & plugins.                                                             |
-| `*`               | Minimal NotFoundPage.                                                                                                       |
+| Path              | What                                                                                                                                                              |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`               | Hero (verbatim "my pleasure" copy, three socials, and mailto), 4 most-recent articles, Resume timeline + Download CV.                                             |
+| `/about`          | Portrait + multi-paragraph bio + social column with mailto.                                                                                                       |
+| `/articles`       | Reverse-chronological list of typed TSX article modules.                                                                                                          |
+| `/articles/:slug` | Individual article rendered via `ArticleLayout` + `<Prose>` (back-arrow navigates to `/articles`).                                                                |
+| `/projects`       | Grid of project cards. Each card links to that project's case study.                                                                                              |
+| `/projects/:slug` | Case study from typed project content. "Back to projects" is always shown; previous/next render only when another project exists. Unknown slugs use the site 404. |
+| `/uses`           | Section-based list of hardware, AI tools, and skills & plugins.                                                                                                   |
+| `*`               | Minimal NotFoundPage.                                                                                                                                             |
 
 Hard-refresh on a known route returns 200 from Vercel (`/` is `index.html`; a known `/articles/<slug>` is `articles/<slug>/index.html`; a known `/projects/<slug>` is `projects/<slug>/index.html`; `/about`, `/articles`, `/projects`, and `/uses` rewrite to `index.html`) and the client router resolves the URL after mount. Any other path, including an unknown article or project slug, returns HTTP 404 with the same shell. An unknown article slug still renders the article-not-found page. An unknown project slug renders NotFoundPage.
 

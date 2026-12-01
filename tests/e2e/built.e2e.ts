@@ -89,7 +89,6 @@ test("known routes return 200 and unknown paths return the not-found page at 404
     "/articles/hello-world",
     "/projects",
     "/projects/moster-dev",
-    "/projects/todo",
     "/uses",
   ];
   for (const path of known) {
@@ -134,6 +133,12 @@ test("unknown project slugs return 404 and a known slug returns 200", async ({
   await expect(
     page.getByRole("link", { name: "Back to projects" }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "More projects" }),
+  ).toHaveCount(0);
+
+  const removed = await page.goto("/projects/todo");
+  expect(removed?.status()).toBe(404);
 
   const missing = await page.goto("/projects/this-slug-does-not-exist");
   expect(missing?.status()).toBe(404);

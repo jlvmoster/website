@@ -20,10 +20,11 @@ function stub(slug: string): Project {
   };
 }
 
-test("projects include the existing moster.dev case study", () => {
-  expect(projects.some((project) => project.slug === "moster-dev")).toBe(true);
+test("projects include only the moster.dev case study", () => {
+  expect(projects.map((project) => project.slug)).toEqual(["moster-dev"]);
   expect(getProjectBySlug("moster-dev")?.name).toBe("moster.dev");
-  expect(getProjectBySlug("missing")).toBeUndefined();
+  expect(getProjectBySlug("todo")).toBeUndefined();
+  expect(getAdjacentProjects("moster-dev")).toEqual({});
 });
 
 test("project slugs are unique single path segments", () => {

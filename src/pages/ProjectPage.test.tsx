@@ -14,30 +14,21 @@ test("project cards link to the case study", () => {
   const html = render("/projects");
 
   expect(html).toContain('href="/projects/moster-dev"');
-  expect(html).toContain('href="/projects/todo"');
+  expect(html).not.toContain('href="/projects/todo"');
   expect(html).not.toContain('href="https://github.com/jlvmoster/website"');
 });
 
-test("a known project slug renders the case study, next link, and back link", () => {
+test("the only case study shows back and hides the neighbor nav", () => {
   const html = render("/projects/moster-dev");
 
   expect(html).toContain("<title>moster.dev — Jalo Moster</title>");
   expect(html).toContain("TODO for Jalo: context");
   expect(html).toContain("Back to projects");
   expect(html).toContain('href="/projects"');
-  expect(html).toContain(">Next<");
-  expect(html).toContain('href="/projects/todo"');
+  expect(html).not.toContain('aria-label="More projects"');
+  expect(html).not.toContain(">Next<");
   expect(html).not.toContain(">Previous<");
   expect(html).toContain('href="https://github.com/jlvmoster/website"');
-});
-
-test("the following project links back to the previous case study", () => {
-  const html = render("/projects/todo");
-
-  expect(html).toContain(">Previous<");
-  expect(html).toContain('href="/projects/moster-dev"');
-  expect(html).toContain("Back to projects");
-  expect(html).not.toContain(">Next<");
 });
 
 test("an unknown project slug renders the site not-found page", () => {

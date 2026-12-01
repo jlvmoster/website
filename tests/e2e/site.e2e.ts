@@ -165,11 +165,9 @@ test("project card opens its case study without a full document reload", async (
     () => (window as unknown as { __spa?: number }).__spa,
   );
   expect(spa).toBe(1);
-
-  await page.getByRole("link", { name: "TODO for Jalo" }).click();
-  await expect(page).toHaveURL(/\/projects\/todo$/);
-  await page.getByRole("link", { name: "moster.dev" }).click();
-  await expect(page).toHaveURL(/\/projects\/moster-dev$/);
+  await expect(
+    page.getByRole("navigation", { name: "More projects" }),
+  ).toHaveCount(0);
 
   await page.getByRole("link", { name: "Back to projects" }).click();
   await expect(page).toHaveURL(/\/projects$/);
@@ -450,11 +448,6 @@ test("each route sets its own document title and description", async ({
     {
       path: "/projects/moster-dev",
       title: /^moster\.dev — Jalo Moster$/,
-      description: /TODO for Jalo/,
-    },
-    {
-      path: "/projects/todo",
-      title: /^TODO for Jalo — Jalo Moster$/,
       description: /TODO for Jalo/,
     },
     {

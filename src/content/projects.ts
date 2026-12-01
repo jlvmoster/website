@@ -41,25 +41,6 @@ export const projects: Project[] = [
       ],
     },
   },
-  {
-    slug: "todo",
-    name: "TODO for Jalo",
-    description: "TODO for Jalo: replace this placeholder project.",
-    link: {
-      href: "https://github.com/jlvmoster/website",
-      label: "TODO for Jalo",
-    },
-    logo: "/images/logos/moster.svg",
-    caseStudy: {
-      description: "TODO for Jalo: write the summary for this project.",
-      sections: [
-        {
-          heading: "TODO for Jalo",
-          body: "TODO for Jalo: replace this placeholder with the case study.",
-        },
-      ],
-    },
-  },
 ];
 
 export function getProjectBySlug(slug: string): Project | undefined {
