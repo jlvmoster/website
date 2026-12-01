@@ -8,6 +8,7 @@ import { ArticlePage } from "./pages/ArticlePage";
 import { ArticlesPage } from "./pages/ArticlesPage";
 import { HomePage } from "./pages/HomePage";
 import { NotFoundPage } from "./pages/NotFoundPage";
+import { ProjectPage } from "./pages/ProjectPage";
 import { ProjectsPage } from "./pages/ProjectsPage";
 import { UsesPage } from "./pages/UsesPage";
 
@@ -24,7 +25,9 @@ function ScrollToTop() {
 }
 
 function reportingRoute(pathname: string) {
-  return /^\/articles\/[^/]+$/.test(pathname) ? "/articles/[slug]" : pathname;
+  if (/^\/articles\/[^/]+$/.test(pathname)) return "/articles/[slug]";
+  if (/^\/projects\/[^/]+$/.test(pathname)) return "/projects/[slug]";
+  return pathname;
 }
 
 function SpeedInsightsReporter() {
@@ -51,6 +54,7 @@ export function App() {
         <Route path="/articles" element={<ArticlesPage />} />
         <Route path="/articles/:slug" element={<ArticlePage />} />
         <Route path="/projects" element={<ProjectsPage />} />
+        <Route path="/projects/:slug" element={<ProjectPage />} />
         <Route path="/uses" element={<UsesPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>

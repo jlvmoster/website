@@ -43,7 +43,7 @@ test("hello world", () => {
 
 This repo is Jalo's personal website.
 
-Current state: v2 redesign complete. Multi-page React 19 SPA via `react-router-dom` with six routes (`/`, `/about`, `/articles`, `/articles/:slug`, `/projects`, `/uses`). `src/pages/` holds the routed components; `src/components/` ships the LayoutShell + Header (with scaling avatar on Home) + Footer + theme toggle + the Card/SimpleLayout/Section/Prose/Container primitives. `src/content/articles/` hosts typed TSX article modules (no MDX). `scripts/dev.ts` + `scripts/build.ts` drive the Bun HTML bundler; `vercel.json` + `scripts/preview.ts` handle Vercel static hosting and local built-artifact preview. `vercel.json` has four literal rewrites (`/about`, `/articles`, `/projects`, and `/uses` to `index.html`), per-slug article HTML, and `404.html` for everything else. `.github/workflows/ci.yml` runs check + dev/built E2E on PR and push — it does not deploy; Vercel Git Integration builds and promotes `master`. See `README.md` for the user-facing summary.
+Current state: v2 redesign complete. Multi-page React 19 SPA via `react-router-dom` with routes (`/`, `/about`, `/articles`, `/articles/:slug`, `/projects`, `/projects/:slug`, `/uses`). `src/pages/` holds the routed components; `src/components/` ships the LayoutShell + Header (with scaling avatar on Home) + Footer + theme toggle + the Card/SimpleLayout/Section/Prose/Container primitives. `src/content/articles/` hosts typed TSX article modules (no MDX). `scripts/dev.ts` + `scripts/build.ts` drive the Bun HTML bundler; `vercel.json` + `scripts/preview.ts` handle Vercel static hosting and local built-artifact preview. `vercel.json` has four literal rewrites (`/about`, `/articles`, `/projects`, and `/uses` to `index.html`), per-slug article and project HTML, and `404.html` for everything else. `.github/workflows/ci.yml` runs check + dev/built E2E on PR and push — it does not deploy; Vercel Git Integration builds and promotes `master`. See `README.md` for the user-facing summary.
 
 ## Commands
 
@@ -63,10 +63,10 @@ Current state: v2 redesign complete. Multi-page React 19 SPA via `react-router-d
 
 ## Key files
 
-- `src/pages/` — one routed component per URL (HomePage, AboutPage, ArticlesPage, ArticlePage, ProjectsPage, UsesPage, NotFoundPage). Page bodies live here, not in `src/components/`.
+- `src/pages/` — one routed component per URL (HomePage, AboutPage, ArticlesPage, ArticlePage, ProjectsPage, ProjectPage, UsesPage, NotFoundPage). Page bodies live here, not in `src/components/`.
 - `src/components/` — handwritten primitives (LayoutShell, Header, Footer, Container, Card, SimpleLayout, Section, Prose, Avatar, ThemeToggle, MobileNavigation, ArticleLayout, SocialLink, icons) plus `home/` subfolder for Resume/ArticleCard.
 - `src/content/articles/index.ts` — article loader (`getAllArticles()`, `getArticleBySlug()`); each article is `src/content/articles/<slug>.tsx` exporting `meta`, `readingMinutes`, and a default component. Adding an article is two edits: drop the TSX file, register it in the `modules` record.
-- `src/content/{projects,uses,resume}.ts` — typed data for the Projects, Uses, and Home-Resume surfaces.
+- `src/content/{projects,uses,resume}.ts` — typed data for the Projects (including `/projects/:slug` case studies), Uses, and Home-Resume surfaces.
 - `src/lib/useTheme.ts` — three-state theme hook (`light` / `dark` / `system`), `localStorage["theme"]` persisted, subscribes to `prefers-color-scheme` changes when in system mode.
 - `src/lib/{clsx,formatDate}.ts` — small utilities (six-liner `clsx`, Spotlight-shape `formatDate`).
 - `src/styles/globals.css` — Tailwind v4 + `@plugin "@tailwindcss/typography";` + `@custom-variant dark` (class strategy) + zinc/red token block + `@theme` mapping.

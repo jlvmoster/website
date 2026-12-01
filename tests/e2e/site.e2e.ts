@@ -144,6 +144,46 @@ test("home writing column links to the articles archive", async ({ page }) => {
   await expect(page).toHaveURL(/\/articles$/);
 });
 
+test("project card opens its case study without a full document reload", async ({
+  page,
+}) => {
+  await page.goto("/projects");
+  await page.evaluate(() => {
+    (window as unknown as { __spa: number }).__spa = 1;
+  });
+
+  await page.getByRole("link", { name: "moster.dev" }).click();
+  await expect(page).toHaveURL(/\/projects\/moster-dev$/);
+  await expect(
+    page.getByRole("heading", { name: "moster.dev", level: 1 }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Back to projects" }),
+  ).toBeVisible();
+
+  const spa = await page.evaluate(
+    () => (window as unknown as { __spa?: number }).__spa,
+  );
+  expect(spa).toBe(1);
+
+  await page.getByRole("link", { name: "TODO for Jalo" }).click();
+  await expect(page).toHaveURL(/\/projects\/todo$/);
+  await page.getByRole("link", { name: "moster.dev" }).click();
+  await expect(page).toHaveURL(/\/projects\/moster-dev$/);
+
+  await page.getByRole("link", { name: "Back to projects" }).click();
+  await expect(page).toHaveURL(/\/projects$/);
+});
+
+test("unknown project slug uses the site not-found page", async ({ page }) => {
+  const response = await page.goto("/projects/this-slug-does-not-exist");
+  expect(response?.status()).toBe(200);
+  await expect(
+    page.getByRole("heading", { name: "Page not found." }),
+  ).toBeVisible();
+  await expect(page).toHaveTitle(/^Not found — Jalo Moster$/);
+});
+
 test("article card navigates without a full document reload", async ({
   page,
 }) => {
@@ -406,6 +446,16 @@ test("each route sets its own document title and description", async ({
       path: "/projects",
       title: /^Projects — Jalo Moster$/,
       description: /Things I've built/,
+    },
+    {
+      path: "/projects/moster-dev",
+      title: /^moster\.dev — Jalo Moster$/,
+      description: /TODO for Jalo/,
+    },
+    {
+      path: "/projects/todo",
+      title: /^TODO for Jalo — Jalo Moster$/,
+      description: /TODO for Jalo/,
     },
     {
       path: "/uses",
