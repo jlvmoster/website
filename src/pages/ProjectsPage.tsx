@@ -1,5 +1,4 @@
 import { Card } from "../components/Card";
-import { LinkIcon } from "../components/icons";
 import { SimpleLayout } from "../components/SimpleLayout";
 import { projects } from "../content/projects";
 import { clsx } from "../lib/clsx";
@@ -30,13 +29,12 @@ export function ProjectsPage() {
               />
             </div>
             <h2 className="mt-6 text-base font-semibold text-zinc-800 dark:text-zinc-100">
-              <Card.Link href={project.link.href}>{project.name}</Card.Link>
+              <Card.Link href={`/projects/${project.slug}`}>
+                {project.name}
+              </Card.Link>
             </h2>
             <Card.Description>{project.description}</Card.Description>
-            <p className="relative z-10 mt-6 flex text-sm font-medium text-zinc-400 transition-colors duration-200 ease-out group-hover:text-accent dark:text-zinc-200">
-              <LinkIcon className="h-6 w-6 flex-none" />
-              <span className="ml-2">{project.link.label}</span>
-            </p>
+            <Card.Cta>Case study</Card.Cta>
           </Card>
         ))}
       </ul>

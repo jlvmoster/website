@@ -95,6 +95,25 @@ test("production applies dark mode via prefers-color-scheme", async ({
   expect(lightBg).not.toBe(darkBg);
 });
 
+test("unknown project slugs return 404 and a known slug returns 200", async ({
+  page,
+}) => {
+  const known = await page.goto("/projects/moster-dev");
+  expect(known?.status()).toBe(200);
+  await expect(
+    page.getByRole("heading", { name: "moster.dev", level: 1 }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "More projects" }),
+  ).toHaveCount(0);
+
+  const missing = await page.goto("/projects/this-slug-does-not-exist");
+  expect(missing?.status()).toBe(404);
+  await expect(
+    page.getByRole("heading", { name: "Page not found." }),
+  ).toBeVisible();
+});
+
 test("unknown article slugs return 404 and a known slug returns 200", async ({
   page,
 }) => {
@@ -150,6 +169,7 @@ test("production returns 200 for known routes and 404 for unknown paths", async 
     "/articles",
     "/articles/hello-world",
     "/projects",
+    "/projects/moster-dev",
     "/uses",
   ];
   for (const path of known) {

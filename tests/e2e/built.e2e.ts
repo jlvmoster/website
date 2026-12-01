@@ -88,6 +88,7 @@ test("known routes return 200 and unknown paths return the not-found page at 404
     "/articles",
     "/articles/hello-world",
     "/projects",
+    "/projects/moster-dev",
     "/uses",
   ];
   for (const path of known) {
@@ -115,6 +116,31 @@ test("known routes return 200 and unknown paths return the not-found page at 404
   expect(nested.status()).toBe(404);
 
   const missing = await page.goto("/some-unknown-path");
+  expect(missing?.status()).toBe(404);
+  await expect(
+    page.getByRole("heading", { name: "Page not found." }),
+  ).toBeVisible();
+});
+
+test("unknown project slugs return 404 and a known slug returns 200", async ({
+  page,
+}) => {
+  const known = await page.goto("/projects/moster-dev");
+  expect(known?.status()).toBe(200);
+  await expect(
+    page.getByRole("heading", { name: "moster.dev", level: 1 }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Back to projects" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "More projects" }),
+  ).toHaveCount(0);
+
+  const removed = await page.goto("/projects/todo");
+  expect(removed?.status()).toBe(404);
+
+  const missing = await page.goto("/projects/this-slug-does-not-exist");
   expect(missing?.status()).toBe(404);
   await expect(
     page.getByRole("heading", { name: "Page not found." }),
@@ -198,6 +224,7 @@ test("served HTML lists every route in the sitemap and stamps social meta", asyn
     "/articles",
     "/articles/hello-world",
     "/projects",
+    "/projects/moster-dev",
     "/uses",
   ];
   for (const path of paths) {

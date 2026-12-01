@@ -1,10 +1,12 @@
 import { cp, mkdir, rm } from "node:fs/promises";
 import tailwindPlugin from "bun-plugin-tailwind";
 import { getAllArticles } from "../src/content/articles";
+import { projects } from "../src/content/projects";
 import {
   articlePageMeta,
   notFoundShell,
   type PageMeta,
+  projectPageMeta,
   routeMeta,
   sitemapXml,
   stampDocument,
@@ -55,6 +57,18 @@ for (const article of getAllArticles()) {
   await emit(
     `dist/articles/${article.slug}/index.html`,
     articlePageMeta(article),
+  );
+}
+
+for (const project of projects) {
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(project.slug)) {
+    throw new Error(
+      `project slug is not a single path segment: ${project.slug}`,
+    );
+  }
+  await emit(
+    `dist/projects/${project.slug}/index.html`,
+    projectPageMeta(project),
   );
 }
 
