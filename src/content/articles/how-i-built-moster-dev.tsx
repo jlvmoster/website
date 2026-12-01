@@ -34,10 +34,10 @@ export default function HowIBuiltMosterDev() {
       <h2>Bun</h2>
       <p>
         I picked Bun because I wanted the install, the dev server, the build,
-        and the tests in one place. Vite or Next would have been a second
-        toolchain sitting next to the page. Articles stay as TSX files that I
-        register by hand. A markdown pipeline would have been more machinery
-        than I wanted for a handful of posts.
+        and the tests in one place. Vite or Next would have added a second
+        toolchain. Articles stay as TSX files that I register by hand. A
+        markdown pipeline would have been more machinery than I wanted for a
+        handful of posts.
       </p>
       <h2>React and Tailwind</h2>
       <p>
@@ -74,6 +74,10 @@ export default function HowIBuiltMosterDev() {
       <p>
         Nightly Audit Engineer audits the repos read-only each night and reports
         what it finds to Twin.
+      </p>
+      <p>
+        Warden audits security across the repos and services read-only, weekly
+        and on demand, and reports to Twin.
       </p>
       <p>
         A listener on each pull request handles review comments. It merges only
