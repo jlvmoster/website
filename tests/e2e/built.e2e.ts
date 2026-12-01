@@ -139,7 +139,7 @@ test("unknown article slugs return 404 and a known slug returns 200", async ({
     page.getByRole("heading", { name: "How I built moster.dev", level: 1 }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "The Bun pipeline" }),
+    page.getByRole("heading", { name: "The bot team" }),
   ).toBeVisible();
 
   const slashed = await page.request.get(`/articles/${slug}/`, {

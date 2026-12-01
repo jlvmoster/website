@@ -120,7 +120,9 @@ test("how-i-built article renders its title, dek, and reading time", () => {
   );
 
   expect(html).toContain("<title>How I built moster.dev — Jalo Moster</title>");
-  expect(html).toContain("The Bun pipeline");
-  expect(html).toContain("4 min read");
+  expect(html).toContain(
+    "Why I built moster.dev, the stack I chose, and the bot team that helps me ship it.",
+  );
+  expect(html).toContain("3 min read");
   expect(html).toMatch(/<time[^>]*dateTime="2026-12-01"/);
 });
