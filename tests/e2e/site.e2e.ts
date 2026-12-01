@@ -448,7 +448,7 @@ test("each route sets its own document title and description", async ({
     {
       path: "/projects/moster-dev",
       title: /^moster\.dev — Jalo Moster$/,
-      description: /TODO for Jalo/,
+      description: /agentic development/,
     },
     {
       path: "/uses",

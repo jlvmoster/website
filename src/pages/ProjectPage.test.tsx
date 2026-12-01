@@ -22,7 +22,9 @@ test("the only case study shows back and hides the neighbor nav", () => {
   const html = render("/projects/moster-dev");
 
   expect(html).toContain("<title>moster.dev — Jalo Moster</title>");
-  expect(html).toContain("TODO for Jalo: context");
+  expect(html).toContain("learning on agentic development");
+  expect(html).toContain("https://spotlight.tailwindui.com");
+  expect(html).toContain('rel="noopener noreferrer"');
   expect(html).toContain("Back to projects");
   expect(html).toContain('href="/projects"');
   expect(html).not.toContain('aria-label="More projects"');
@@ -37,5 +39,5 @@ test("an unknown project slug renders the site not-found page", () => {
   expect(html).toContain("Page not found.");
   expect(html).toContain("<title>Not found — Jalo Moster</title>");
   expect(html).not.toContain("Back to projects");
-  expect(html).not.toContain("TODO for Jalo");
+  expect(html).not.toContain("agentic development");
 });

@@ -4,12 +4,16 @@ import { Container } from "../components/Container";
 import { ArrowLeftIcon } from "../components/icons";
 import { Prose } from "../components/Prose";
 import {
+  type CaseStudyGroup,
   getAdjacentProjects,
   getProjectBySlug,
   type Project,
 } from "../content/projects";
 import { clsx } from "../lib/clsx";
 import { NotFoundPage } from "./NotFoundPage";
+
+const labelClass =
+  "font-mono text-xs font-medium tracking-wide text-zinc-500 uppercase tabular-nums dark:tracking-wider dark:text-zinc-400";
 
 export function ProjectPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -53,9 +57,14 @@ export function ProjectPage() {
           {project.caseStudy.sections.map((section) => (
             <section key={section.heading}>
               <h2>{section.heading}</h2>
-              <p>{section.body}</p>
+              {section.body.split("\n\n").map((paragraph) => (
+                <p key={paragraph}>{paragraph}</p>
+              ))}
             </section>
           ))}
+          {project.caseStudy.attributions ? (
+            <AttributionList groups={project.caseStudy.attributions} />
+          ) : null}
         </Prose>
         {previous || next ? (
           <nav
@@ -71,6 +80,52 @@ export function ProjectPage() {
         ) : null}
       </div>
     </Container>
+  );
+}
+
+function AttributionList({ groups }: { groups: CaseStudyGroup[] }) {
+  const mobbin = groups.filter((group) =>
+    group.links.some((link) => link.href.includes("mobbin.com")),
+  );
+  const rest = groups.filter((group) => !mobbin.includes(group));
+
+  return (
+    <section>
+      <h2>Attributions and inspiration</h2>
+      <ul className="list-none pl-0">
+        {rest.map((group) => (
+          <AttributionGroup key={group.label} group={group} />
+        ))}
+      </ul>
+      {mobbin.length > 0 ? (
+        <>
+          <p className={labelClass}>Mobbin</p>
+          <ul className="list-none pl-0">
+            {mobbin.map((group) => (
+              <AttributionGroup key={group.label} group={group} />
+            ))}
+          </ul>
+        </>
+      ) : null}
+    </section>
+  );
+}
+
+function AttributionGroup({ group }: { group: CaseStudyGroup }) {
+  return (
+    <li className="mt-6">
+      <p className={labelClass}>{group.label}</p>
+      {group.note ? <p>{group.note}</p> : null}
+      <ul>
+        {group.links.map((link) => (
+          <li key={link.href}>
+            <a href={link.href} target="_blank" rel="noopener noreferrer">
+              {link.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </li>
   );
 }
 
