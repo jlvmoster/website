@@ -8,7 +8,7 @@ Jalo Moster's personal website — a multi-page React SPA deployed to Vercel.
 
 - **Runtime / tooling:** [Bun](https://bun.com) — package manager, dev server, HTML bundler, test runner.
 - **UI:** React 19, `react-router-dom` v7 for routing, Tailwind v4 (via `bun-plugin-tailwind`) with `@tailwindcss/typography`, system font stacks only.
-- **Hosting:** [Vercel](https://vercel.com) static SPA on `moster.dev`. `vercel.json` has four literal rewrites (`/about`, `/articles`, `/projects`, and `/uses` to `index.html`), per-slug article HTML, and `404.html` for everything else.
+- **Hosting:** [Vercel](https://vercel.com) static SPA on `moster.dev`. The build writes a per-route HTML shell (home, about, articles, projects, uses, each article, and `404.html`), `sitemap.xml`, and stamps a shared `og-1.png` card into each shell. `vercel.json` still has four literal rewrites as a fallback; a file in `dist/` wins.
 - **Lint / format:** Biome. **Types:** TypeScript strict mode.
 - **Testing:** `bun test` for units, `@playwright/test` for browser E2E.
 - **CI/CD:** GitHub Actions runs `check` on every pull request and push to `qa` and `master`. Feature pull requests target `qa`. A release is a `qa` -> `master` pull request; Vercel Git Integration deploys `master`.
@@ -88,7 +88,7 @@ vercel.json               # Vercel static SPA config (rewrites + headers)
 
 The Header toggle switches between the resolved light and dark themes and persists the choice in `localStorage["theme"]`. First load defaults to `system`, so the OS preference is honored until the user chooses light or dark. An inline anti-flicker script in `src/index.html` runs synchronously before React mounts, so the right theme class lands on `<html>` before first paint — no FOUC.
 
-Design tokens are exposed as CSS variables in `src/styles/globals.css`: `--bg`, `--fg`, `--muted`, `--accent`, `--panel`, `--ring`, `--font-sans`, `--font-serif`. Values map to a zinc base with a Chick-fil-A red accent (`#e51636` / `#ff4f5e`). The `@theme` block exposes each `--color-*` token as a Tailwind utility (`bg-bg`, `text-fg`, `text-accent`, etc.) so the toggle is a single `html.dark` class swap. `--font-sans` and `--font-serif` are `:root` variables, not exposed through `@theme`. Typography uses system font stacks only.
+Design tokens are exposed as CSS variables in `src/styles/globals.css`: `--bg`, `--fg`, `--muted`, `--accent`, `--panel`, `--ring`, `--font-sans`, `--font-serif`, `--font-mono`. Values map to a zinc base with a Chick-fil-A red accent (`#e51636` / `#ff4f5e`). The `@theme` block exposes each `--color-*` token as a Tailwind utility (`bg-bg`, `text-fg`, `text-accent`, etc.) so the toggle is a single `html.dark` class swap, and sets `--font-mono` to the system mono stack so the `font-mono` utility matches `code` / `pre`. `--font-sans` and `--font-serif` are `:root` variables, not exposed through `@theme`. Typography uses system font stacks only.
 
 ## Testing
 

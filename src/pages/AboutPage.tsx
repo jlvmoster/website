@@ -14,9 +14,12 @@ import {
 } from "../components/icons";
 import { clsx } from "../lib/clsx";
 import { copyEmailAddress } from "../lib/copyEmail";
+import { routeMeta } from "../lib/siteMeta";
 
 const contactEmail = "jalo@moster.dev";
 const emailReply = "I usually reply within two days";
+const contactLabelClass =
+  "block font-mono text-xs font-medium tracking-wide text-zinc-500 uppercase tabular-nums dark:tracking-wider dark:text-zinc-400";
 
 type ContactItemProps = {
   href: string;
@@ -44,9 +47,7 @@ function ContactItem({
       >
         <Icon className="mt-0.5 h-5 w-5 flex-none fill-zinc-500 text-zinc-500 transition-[fill,color] duration-200 ease-out group-hover:fill-accent group-hover:text-accent dark:fill-zinc-400 dark:text-zinc-400" />
         <span className="min-w-0 flex-auto">
-          <span className="block text-xs font-medium tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
-            {label}
-          </span>
+          <span className={contactLabelClass}>{label}</span>
           <span className="mt-0.5 block font-medium text-zinc-800 transition-colors duration-200 ease-out group-hover:text-accent dark:text-zinc-200">
             {value}
           </span>
@@ -95,9 +96,7 @@ function EmailContact() {
       >
         <MailIcon className="mt-0.5 h-5 w-5 flex-none fill-zinc-500 text-zinc-500 transition-[fill,color] duration-200 ease-out group-hover:fill-accent group-hover:text-accent dark:fill-zinc-400 dark:text-zinc-400" />
         <span className="min-w-0 flex-auto">
-          <span className="block text-xs font-medium tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
-            Email
-          </span>
+          <span className={contactLabelClass}>Email</span>
           <span className="mt-0.5 flex items-baseline gap-2 font-medium text-zinc-800 transition-colors duration-200 ease-out group-hover:text-accent dark:text-zinc-200">
             <span>{contactEmail}</span>
             {copied ? (
@@ -121,11 +120,8 @@ function EmailContact() {
 export function AboutPage() {
   return (
     <Container className="mt-16 sm:mt-32">
-      <title>About — Jalo Moster</title>
-      <meta
-        name="description"
-        content="Sr. Lead Software Engineer at Chick-fil-A. Seven years building data-intensive systems in Spark, Databricks, and Delta Lake."
-      />
+      <title>{routeMeta.about.title}</title>
+      <meta name="description" content={routeMeta.about.description} />
       <div className="grid grid-cols-1 gap-y-16 lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:gap-y-12">
         <div className="lg:pl-20">
           <div className="max-w-xs px-2.5 lg:max-w-none">
