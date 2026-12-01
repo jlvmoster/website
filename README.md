@@ -8,7 +8,7 @@ Jalo Moster's personal website — a multi-page React SPA deployed to Vercel.
 
 - **Runtime / tooling:** [Bun](https://bun.com) — package manager, dev server, HTML bundler, test runner.
 - **UI:** React 19, `react-router-dom` v7 for routing, Tailwind v4 (via `bun-plugin-tailwind`) with `@tailwindcss/typography`, system font stacks only.
-- **Hosting:** [Vercel](https://vercel.com) static SPA on `moster.dev`. `vercel.json` has four literal rewrites (`/about`, `/articles`, `/projects`, and `/uses` to `index.html`), per-slug article HTML, and `404.html` for everything else.
+- **Hosting:** [Vercel](https://vercel.com) static SPA on `moster.dev`. The build writes a per-route HTML shell (home, about, articles, projects, uses, each article, and `404.html`), `sitemap.xml`, and stamps a shared `og-1.png` card into each shell. `vercel.json` still has four literal rewrites as a fallback; a file in `dist/` wins.
 - **Lint / format:** Biome. **Types:** TypeScript strict mode.
 - **Testing:** `bun test` for units, `@playwright/test` for browser E2E.
 - **CI/CD:** GitHub Actions runs `check` on every pull request and push to `qa` and `master`. Feature pull requests target `qa`. A release is a `qa` -> `master` pull request; Vercel Git Integration deploys `master`.

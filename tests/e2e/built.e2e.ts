@@ -182,6 +182,97 @@ test("built mobile menu links paint above the hero avatar", async ({
   });
 });
 
+test("served HTML lists every route in the sitemap and stamps social meta", async ({
+  request,
+}) => {
+  const sitemap = await request.get("/sitemap.xml");
+  expect(sitemap.status()).toBe(200);
+  expect(sitemap.headers()["content-type"] ?? "").toContain("xml");
+  const xml = await sitemap.text();
+  const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
+    (match) => match[1],
+  );
+  const paths = [
+    "/",
+    "/about",
+    "/articles",
+    "/articles/hello-world",
+    "/projects",
+    "/uses",
+  ];
+  for (const path of paths) {
+    const loc =
+      path === "/" ? "https://moster.dev/" : `https://moster.dev${path}`;
+    expect(locs).toContain(loc);
+  }
+  expect(locs.length).toBeGreaterThanOrEqual(paths.length);
+
+  const robots = await request.get("/robots.txt");
+  expect(await robots.text()).toContain(
+    "Sitemap: https://moster.dev/sitemap.xml",
+  );
+
+  const image = await request.get("/og-1.png");
+  expect(image.status()).toBe(200);
+  expect(image.headers()["content-type"] ?? "").toContain("image/png");
+  expect((await image.body()).byteLength).toBeGreaterThan(1000);
+
+  for (const loc of locs) {
+    const path = new URL(loc ?? "https://moster.dev/").pathname;
+    const response = await request.get(path);
+    expect(response.status()).toBe(200);
+    const html = await response.text();
+    const title = html.match(/<title>([^<]*)<\/title>/)?.[1];
+    expect(title).toBeTruthy();
+    expect(html).toContain(`property="og:title" content="${title}"`);
+    expect(html).toContain(`name="twitter:title" content="${title}"`);
+    expect(html).toContain(`property="og:url" content="${loc}"`);
+    expect(html).toContain(`name="twitter:url" content="${loc}"`);
+    expect(html).toContain(
+      'property="og:image" content="https://moster.dev/og-1.png"',
+    );
+    expect(html).toContain(
+      'name="twitter:image" content="https://moster.dev/og-1.png"',
+    );
+    expect(html).toContain('name="twitter:card" content="summary_large_image"');
+    const description = html.match(
+      /property="og:description" content="([^"]+)"/,
+    )?.[1];
+    const alt = html.match(/property="og:image:alt" content="([^"]+)"/)?.[1];
+    expect(description).toBeTruthy();
+    expect(alt).toBeTruthy();
+    expect(html).toContain(
+      `name="twitter:description" content="${description}"`,
+    );
+    expect(html).toContain(`name="twitter:image:alt" content="${alt}"`);
+    expect(html).toContain('property="og:image:width" content="1200"');
+    expect(html).toContain('property="og:image:height" content="630"');
+  }
+});
+
+test("client navigation updates og:title without a new document", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.evaluate(() => {
+    (window as unknown as { __navMarker: string }).__navMarker = "kept";
+  });
+  await page.locator("footer a[href='/about']").click();
+  await expect(page).toHaveURL(/\/about$/);
+  await expect(page.locator("meta[property='og:title']")).toHaveAttribute(
+    "content",
+    "About — Jalo Moster",
+  );
+  await expect(page.locator("meta[property='og:url']")).toHaveAttribute(
+    "content",
+    "https://moster.dev/about",
+  );
+  const marker = await page.evaluate(
+    () => (window as unknown as { __navMarker?: string }).__navMarker,
+  );
+  expect(marker).toBe("kept");
+});
+
 test("built artifact serves /cv.pdf as a PDF", async ({ request }) => {
   const response = await request.get("/cv.pdf");
   expect(response.status()).toBe(200);
