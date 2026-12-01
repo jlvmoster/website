@@ -199,7 +199,7 @@ test("article card navigates without a full document reload", async ({
   expect(spa).toBe(1);
 });
 
-test("article detail shows dek and reading time without a more-writing row", async ({
+test("article detail shows dek, reading time, and the newer article", async ({
   page,
 }) => {
   await page.goto("/articles/hello-world");
@@ -212,9 +212,12 @@ test("article detail shows dek and reading time without a more-writing row", asy
   ).toBeVisible();
   await expect(page.locator("time[datetime='2026-05-18']")).toBeVisible();
   await expect(page.getByText(/min read/)).toBeVisible();
-  await expect(page.getByRole("heading", { name: "More writing" })).toHaveCount(
-    0,
-  );
+  await expect(
+    page.getByRole("heading", { name: "More writing" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "How I built moster.dev" }),
+  ).toBeVisible();
 });
 
 test("dark mode swaps the body background via prefers-color-scheme", async ({
@@ -439,6 +442,11 @@ test("each route sets its own document title and description", async ({
       path: "/articles/hello-world",
       title: / — Jalo Moster$/,
       description: /.+/,
+    },
+    {
+      path: "/articles/how-i-built-moster-dev",
+      title: /^How I built moster\.dev — Jalo Moster$/,
+      description: /Why I built moster\.dev/,
     },
     {
       path: "/projects",
