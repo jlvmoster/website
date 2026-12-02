@@ -1,5 +1,25 @@
 import index from "../src/index.html";
-import { sitemapXml } from "../src/lib/siteMeta";
+import {
+  metaForPathname,
+  sitemapXml,
+  stampDocument,
+} from "../src/lib/siteMeta";
+
+// Bun bundles the HTML import and injects the dev client only when that
+// import is itself a route. Page routes stamp the shell the same way the build does.
+const shellPath = "/__shell";
+
+async function page(req: Request): Promise<Response> {
+  const shell = await fetch(new URL(shellPath, req.url));
+  const html = stampDocument(
+    await shell.text(),
+    metaForPathname(new URL(req.url).pathname),
+  );
+  const headers = new Headers(shell.headers);
+  headers.delete("content-length");
+  headers.delete("etag");
+  return new Response(html, { status: shell.status, headers });
+}
 
 async function publicAsset(pathname: string): Promise<Response> {
   const path = decodeURIComponent(pathname);
@@ -19,7 +39,8 @@ const server = Bun.serve({
     console: true,
   },
   routes: {
-    "/": index,
+    [shellPath]: index,
+    "/": (req) => page(req),
     "/images/*": (req) => publicAsset(new URL(req.url).pathname),
     "/cv.pdf": new Response(Bun.file("public/cv.pdf")),
     "/favicon.ico": new Response(Bun.file("public/favicon.ico")),
@@ -29,7 +50,7 @@ const server = Bun.serve({
         headers: { "content-type": "application/xml; charset=utf-8" },
       }),
     "/og-1.png": new Response(Bun.file("public/og-1.png")),
-    "/*": index,
+    "/*": (req) => page(req),
   },
 });
 

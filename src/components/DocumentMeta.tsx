@@ -2,7 +2,6 @@ import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import {
   absoluteUrl,
-  indexablePages,
   metaForPathname,
   socialMetaEntries,
 } from "../lib/siteMeta";
@@ -44,9 +43,6 @@ export function DocumentMeta() {
 
   useEffect(() => {
     const meta = metaForPathname(pathname);
-    const shareUrl =
-      meta.omitUrl !== true &&
-      indexablePages().some((page) => page.path === meta.path);
     const descriptions = [
       ...document.head.querySelectorAll('meta[name="description"]'),
     ];
@@ -56,13 +52,11 @@ export function DocumentMeta() {
       descriptions[0]?.setAttribute("content", meta.description);
       for (const extra of descriptions.slice(1)) extra.remove();
     }
-    for (const entry of socialMetaEntries(
-      shareUrl ? meta : { ...meta, omitUrl: true },
-    )) {
+    for (const entry of socialMetaEntries(meta)) {
       upsertMeta(entry.attr, entry.key, entry.content);
     }
-    if (shareUrl) retainCanonical(absoluteUrl(meta.path));
-    else dropUrlTags();
+    if (meta.omitUrl === true) dropUrlTags();
+    else retainCanonical(absoluteUrl(meta.path));
   }, [pathname]);
 
   return null;
