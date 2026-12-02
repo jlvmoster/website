@@ -8,6 +8,7 @@ import {
   type PageMeta,
   projectPageMeta,
   routeMeta,
+  SLUG_PATTERN,
   sitemapXml,
   stampDocument,
 } from "../src/lib/siteMeta";
@@ -49,7 +50,7 @@ for (const page of Object.values(routeMeta)) {
 }
 
 for (const article of getAllArticles()) {
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(article.slug)) {
+  if (!SLUG_PATTERN.test(article.slug)) {
     throw new Error(
       `article slug is not a single path segment: ${article.slug}`,
     );
@@ -61,7 +62,7 @@ for (const article of getAllArticles()) {
 }
 
 for (const project of projects) {
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(project.slug)) {
+  if (!SLUG_PATTERN.test(project.slug)) {
     throw new Error(
       `project slug is not a single path segment: ${project.slug}`,
     );

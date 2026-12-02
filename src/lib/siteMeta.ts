@@ -73,8 +73,10 @@ export const articleNotFound = {
   description: "That article does not exist (yet).",
 } as const;
 
-const ARTICLE_PATH = /^\/articles\/([a-z0-9]+(?:-[a-z0-9]+)*)$/;
-const PROJECT_PATH = /^\/projects\/([a-z0-9]+(?:-[a-z0-9]+)*)$/;
+const SLUG_SOURCE = "[a-z0-9]+(?:-[a-z0-9]+)*";
+export const SLUG_PATTERN = new RegExp(`^${SLUG_SOURCE}$`);
+const ARTICLE_PATH = new RegExp(`^/articles/(${SLUG_SOURCE})$`);
+const PROJECT_PATH = new RegExp(`^/projects/(${SLUG_SOURCE})$`);
 
 export function articlePageMeta(article: {
   slug: string;
@@ -129,6 +131,7 @@ export function metaForPathname(pathname: string): PageMeta {
       title: articleNotFound.title,
       description: articleNotFound.description,
       type: "website",
+      omitUrl: true,
     };
   }
 
@@ -141,6 +144,7 @@ export function metaForPathname(pathname: string): PageMeta {
       title: notFoundShell.title,
       description: notFoundShell.description,
       type: "website",
+      omitUrl: true,
     };
   }
 
@@ -149,6 +153,7 @@ export function metaForPathname(pathname: string): PageMeta {
     title: notFoundShell.title,
     description: notFoundShell.description,
     type: "website",
+    omitUrl: true,
   };
 }
 

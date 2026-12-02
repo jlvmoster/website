@@ -107,12 +107,15 @@ test("social meta covers title, description, url, image, alt, and card type", ()
     socialMetaEntries(project).find((entry) => entry.key === "og:url")?.content,
   ).toBe(`${SITE_ORIGIN}/projects/moster-dev`);
   expect(metaForPathname("/missing").title).toBe("Not found — Jalo Moster");
+  expect(metaForPathname("/missing").omitUrl).toBe(true);
   expect(metaForPathname("/articles/missing").title).toBe(
     "Article not found — Jalo Moster",
   );
+  expect(metaForPathname("/articles/missing").omitUrl).toBe(true);
   expect(metaForPathname("/projects/missing").title).toBe(
     "Not found — Jalo Moster",
   );
+  expect(metaForPathname("/projects/missing").omitUrl).toBe(true);
   expect(
     socialMetaEntries(notFoundShell).map((entry) => entry.key),
   ).not.toContain("og:url");

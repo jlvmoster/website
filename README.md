@@ -61,11 +61,12 @@ src/
   App.tsx                 # LayoutShell + Routes table
   pages/                  # HomePage, AboutPage, ArticlesPage, ArticlePage, ProjectsPage, ProjectPage, UsesPage, NotFoundPage
   components/             # LayoutShell, Header, Footer, Container, Card, SimpleLayout, Section, Prose,
-                          # Avatar, ThemeToggle, MobileNavigation, ArticleLayout, SocialLink, icons
+                          # Avatar, ThemeToggle, MobileNavigation, ArticleLayout, SocialLink, DocumentMeta, icons
   components/home/        # Resume, ArticleCard
   content/articles/       # index.ts (loader + types) + <slug>.tsx (typed TS modules; no MDX)
   content/                # projects.ts (list + case studies), uses.ts, resume.ts
-  lib/                    # clsx.ts, formatDate.ts, useTheme.ts
+  lib/                    # clsx.ts, formatDate.ts, useTheme.ts, siteMeta.ts,
+                          # careerYears.ts, atlantaTime.ts, copyEmail.ts
   styles/globals.css      # Tailwind v4 + @plugin typography + zinc/red tokens + class-based dark
 scripts/
   dev.ts                  # Bun.serve dev loop with HMR + SPA fallback (unknown paths stay 200)
@@ -79,6 +80,7 @@ tests/
 public/
   favicon.ico, robots.txt
   cv.pdf                  # referenced by Resume's "Download CV" button
+  og-1.png                # default social preview image
   images/avatar.jpg       # Header avatar
   images/portrait.jpg     # About-page portrait
   images/logos/           # Resume + Projects company logos

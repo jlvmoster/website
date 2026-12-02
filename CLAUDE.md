@@ -64,11 +64,17 @@ Current state: v2 redesign complete. Multi-page React 19 SPA via `react-router-d
 ## Key files
 
 - `src/pages/` — one routed component per URL (HomePage, AboutPage, ArticlesPage, ArticlePage, ProjectsPage, ProjectPage, UsesPage, NotFoundPage). Page bodies live here, not in `src/components/`.
-- `src/components/` — handwritten primitives (LayoutShell, Header, Footer, Container, Card, SimpleLayout, Section, Prose, Avatar, ThemeToggle, MobileNavigation, ArticleLayout, SocialLink, icons) plus `home/` subfolder for Resume/ArticleCard.
+- `src/components/` — handwritten primitives (LayoutShell, Header, Footer, Container, Card, SimpleLayout, Section, Prose, Avatar, ThemeToggle, MobileNavigation, ArticleLayout, SocialLink, DocumentMeta, icons) plus `home/` subfolder for Resume/ArticleCard.
+- `src/components/DocumentMeta.tsx` — updates the description, canonical link, and social tags when the route changes. Pages do not render a description or canonical.
 - `src/content/articles/index.ts` — article loader (`getAllArticles()`, `getArticleBySlug()`); each article is `src/content/articles/<slug>.tsx` exporting `meta`, `readingMinutes`, and a default component. Adding an article is two edits: drop the TSX file, register it in the `modules` record.
 - `src/content/{projects,uses,resume}.ts` — typed data for the Projects (including `/projects/:slug` case studies), Uses, and Home-Resume surfaces.
 - `src/lib/useTheme.ts` — three-state theme hook (`light` / `dark` / `system`), `localStorage["theme"]` persisted, subscribes to `prefers-color-scheme` changes when in system mode.
 - `src/lib/{clsx,formatDate}.ts` — small utilities (six-liner `clsx`, Spotlight-shape `formatDate`).
+- `src/lib/siteMeta.ts` — shared page titles, descriptions, sitemap, and social-card fields (`PageMeta`, `routeMeta`). The build and `DocumentMeta` both read it.
+- `src/lib/careerYears.ts` — experience phrase counted from 2019 (`careerExperiencePhrase()`), used by the About page and the About description.
+- `src/lib/atlantaTime.ts` — Atlanta clock label for the footer (`formatAtlantaTime()`).
+- `src/lib/copyEmail.ts` — copies an address, or falls back when the clipboard is unavailable (`copyEmailAddress()`).
+- `public/og-1.png` — default social preview image. Shells and client navigations point `og:image` and `twitter:image` at `/og-1.png`.
 - `src/styles/globals.css` — Tailwind v4 + `@plugin "@tailwindcss/typography";` + `@custom-variant dark` (class strategy) + zinc/red token block + `@theme` mapping.
 - `src/index.html` — bundler entry; inline anti-flicker `<script>` in `<head>` runs synchronously before React mounts.
 - `.claude/skills/changelog-generator/SKILL.md` — repo-local skill for release-note generation.
