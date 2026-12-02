@@ -1,3 +1,47 @@
+# Updates — Resume dates (2026-12-01)
+
+On a phone, the dates in the home-page work history stay on one line.
+
+## Fixes
+
+- **Resume dates stay on one line.** A long role title wraps, and the dates beside it stay together instead of dropping onto their own line.
+
+---
+
+# Updates — Career length (2026-12-01)
+
+The About page keeps its years of experience current.
+
+## Improvements
+
+- **Experience that moves with the calendar.** The About page counts from 2019. It reads "over 7 years" until the tenth year, then "10+ years", "15+ years", and so on. The About link preview uses the same phrase.
+
+---
+
+# Updates — Articles, case studies, and the footer (2026-12-01)
+
+A new article, a project write-up, a local clock, and richer link previews.
+
+## New
+
+- **Atlanta clock.** The footer shows the time in Atlanta as hours and minutes, Eastern Time, and keeps it current through the day.
+- **How I built moster.dev.** A new article on why the site exists and how it is put together.
+- **Project write-ups.** A project card opens a case study. The first one is this site, with a way back to the project list. An unknown project still shows the not-found page.
+- **Copy the About email.** Clicking the address copies it and shows Copied for a moment. If the copy cannot be made, that same control opens a mail app.
+
+## Improvements
+
+- **Monospace labels.** Dates, the header navigation chip, and the small tags use a monospaced face with even number widths. Titles and paragraphs stay as they were.
+- **Link previews.** Sharing a page includes its title, a short description, and a preview image.
+- **A list for search engines.** Search engines get a current list of the pages, articles, and project write-ups.
+
+## Fixes
+
+- **One description per page.** Each page keeps a single description, so a shared link and a search result describe that page once.
+- **Missing pages stay missing.** Sharing a page that does not exist no longer presents the homepage address in the preview.
+
+---
+
 # Updates — v2.1.0 (2026-05-19)
 
 A round of Lighthouse-driven polish: faster paints, accessible contrast, per-page browser metadata, and tighter security defaults.
