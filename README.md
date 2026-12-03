@@ -69,7 +69,7 @@ src/
                           # careerYears.ts, atlantaTime.ts, copyEmail.ts
   styles/globals.css      # Tailwind v4 + @plugin typography + zinc/red tokens + class-based dark
 scripts/
-  dev.ts                  # Bun.serve dev loop with HMR + SPA fallback (unknown paths stay 200)
+  dev.ts                  # Bun.serve dev loop with HMR + SPA fallback; stamps meta per route (unknown paths stay 200)
   build.ts                # Bun.build + public/ copy + dist/404.html + per-slug shells
   preview.ts              # Bun.serve of dist/: known routes 200, other paths 404
 tests/
