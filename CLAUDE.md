@@ -70,13 +70,13 @@ Current state: v2 redesign complete. Multi-page React 19 SPA via `react-router-d
 - `src/content/{projects,uses,resume}.ts` — typed data for the Projects (including `/projects/:slug` case studies), Uses, and Home-Resume surfaces.
 - `src/lib/useTheme.ts` — three-state theme hook (`light` / `dark` / `system`), `localStorage["theme"]` persisted, subscribes to `prefers-color-scheme` changes when in system mode.
 - `src/lib/{clsx,formatDate}.ts` — small utilities (six-liner `clsx`, Spotlight-shape `formatDate`).
-- `src/lib/siteMeta.ts` — shared page titles, descriptions, sitemap, and social-card fields (`PageMeta`, `routeMeta`). The build and `DocumentMeta` both read it.
+- `src/lib/siteMeta.ts` — shared page titles, descriptions, sitemap, and social-card fields (`PageMeta`, `routeMeta`). The build, `DocumentMeta`, and `scripts/dev.ts` read it. `dev.ts` stamps every page from `/__shell` via `metaForPathname` and `stampDocument`.
 - `src/lib/careerYears.ts` — experience phrase counted from 2019 (`careerExperiencePhrase()`), used by the About page and the About description.
-- `src/lib/atlantaTime.ts` — Atlanta clock label for the footer (`formatAtlantaTime()`).
+- `src/lib/atlantaTime.ts` — Atlanta clock label for the footer (`formatAtlantaClock()`).
 - `src/lib/copyEmail.ts` — copies an address, or falls back when the clipboard is unavailable (`copyEmailAddress()`).
 - `public/og-1.png` — default social preview image. Shells and client navigations point `og:image` and `twitter:image` at `/og-1.png`.
 - `src/styles/globals.css` — Tailwind v4 + `@plugin "@tailwindcss/typography";` + `@custom-variant dark` (class strategy) + zinc/red token block + `@theme` mapping.
-- `src/index.html` — bundler entry; inline anti-flicker `<script>` in `<head>` runs synchronously before React mounts.
+- `src/index.html` — bundler entry; holds the `<!-- site-meta -->` comment, the meta insertion point, which must stay. The inline anti-flicker `<script>` in `<head>` runs synchronously before React mounts.
 - `.claude/skills/changelog-generator/SKILL.md` — repo-local skill for release-note generation.
 - `.claude/settings.json` — enabled plugins and Bash permission allowlist.
 - `.github/CODEOWNERS` — requires `@jlvmoster` review on every PR.
