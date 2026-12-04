@@ -14,23 +14,7 @@ const config = (await Bun.file("vercel.json").json()) as {
   trailingSlash?: boolean;
 };
 
-const rewrites = (config.rewrites ?? []).map((rewrite) => ({
-  destination: rewrite.destination,
-  pattern: rewriteSource(rewrite.source),
-}));
-
-// shortcut: literals and one :param segment only, upgrade when a rewrite uses a splat or a regex
-function rewriteSource(source: string): RegExp {
-  const pattern = source
-    .split("/")
-    .map((segment) =>
-      segment.startsWith(":")
-        ? "[^/]+"
-        : segment.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
-    )
-    .join("/");
-  return new RegExp(`^${pattern}$`);
-}
+const rewrites = config.rewrites ?? [];
 
 async function isFile(path: string): Promise<boolean> {
   try {
@@ -70,7 +54,7 @@ const server = Bun.serve({
     const file = await staticFile(pathname);
     if (file) return new Response(Bun.file(file));
 
-    const rewrite = rewrites.find((entry) => entry.pattern.test(pathname));
+    const rewrite = rewrites.find((rewrite) => pathname === rewrite.source);
     if (rewrite) return new Response(Bun.file(DIST + rewrite.destination));
 
     return new Response(Bun.file(`${DIST}/404.html`), { status: 404 });
