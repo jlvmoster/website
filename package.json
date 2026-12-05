@@ -16,7 +16,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/typography": "^0.5",
     "@types/bun": "latest",
     "@types/react": "^19.3.3",
@@ -28,7 +28,7 @@
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",
-    "@vercel/speed-insights": "^2.1.0",
+    "@vercel/speed-insights": "^2.1.1",
     "react": "^19",
     "react-dom": "^19",
     "react-router-dom": "^7"
