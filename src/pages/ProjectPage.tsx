@@ -10,7 +10,6 @@ import {
   type Project,
 } from "../content/projects";
 import { clsx } from "../lib/clsx";
-import { projectPageMeta } from "../lib/siteMeta";
 import { NotFoundPage } from "./NotFoundPage";
 
 const labelClass =
@@ -23,11 +22,9 @@ export function ProjectPage() {
   if (!project) return <NotFoundPage />;
 
   const { previous, next } = getAdjacentProjects(project.slug);
-  const meta = projectPageMeta(project);
 
   return (
     <Container className="mt-16 lg:mt-32">
-      <title>{meta.title}</title>
       <div className="mx-auto max-w-2xl">
         <Link
           to="/projects"
@@ -75,8 +72,8 @@ export function ProjectPage() {
               previous && next && "sm:grid-cols-2",
             )}
           >
-            {previous ? <Neighbor label="Previous" project={previous} /> : null}
             {next ? <Neighbor label="Next" project={next} /> : null}
+            {previous ? <Neighbor label="Previous" project={previous} /> : null}
           </nav>
         ) : null}
       </div>
@@ -90,7 +87,7 @@ function AttributionList({ groups }: { groups: CaseStudyGroup[] }) {
 
   return (
     <section>
-      <h2>Attributions and inspiration</h2>
+      <h2 id="credits">Attributions and inspiration</h2>
       <ul className="list-none pl-0">
         {rest.map((group) => (
           <AttributionGroup key={group.label} group={group} />

@@ -33,14 +33,12 @@ test("App renders without throwing and contains the canonical home content", () 
   expect(html).toContain("Back to top");
 });
 
-test("HomePage renders the per-route title", () => {
+test("HomePage leaves the document title to the shell", () => {
   const html = renderToStaticMarkup(
     createElement(MemoryRouter, { initialEntries: ["/"] }, createElement(App)),
   );
 
-  expect(html).toContain(
-    "<title>Jalo Moster — Software Engineer at Chick-fil-A</title>",
-  );
+  expect(html).not.toContain("<title");
   expect(html).not.toMatch(/<meta\b[^>]*\bname="description"/);
 });
 
@@ -75,7 +73,7 @@ test("UsesPage lists i-have-adhd between ponytail and context7, and Mobbin with 
   expect(emil).toBeGreaterThan(mobbin);
 });
 
-test("AboutPage renders the per-route title", () => {
+test("AboutPage renders the career length", () => {
   const html = renderToStaticMarkup(
     createElement(
       MemoryRouter,
@@ -84,7 +82,7 @@ test("AboutPage renders the per-route title", () => {
     ),
   );
 
-  expect(html).toContain("<title>About — Jalo Moster</title>");
+  expect(html).not.toContain("<title");
   expect(html).toContain(careerExperiencePhrase());
   expect(html).toContain(
     "of experience designing and shipping data-intensive software.",
@@ -122,7 +120,7 @@ test("how-i-built article renders its title, dek, and reading time", () => {
     ),
   );
 
-  expect(html).toContain("<title>How I built moster.dev — Jalo Moster</title>");
+  expect(html).not.toContain("<title");
   expect(html).toContain(
     "Why I built moster.dev, the stack I chose, and the bot team that helps me ship it.",
   );

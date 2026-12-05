@@ -14,13 +14,19 @@ import { ProjectsPage } from "./pages/ProjectsPage";
 import { UsesPage } from "./pages/UsesPage";
 
 function ScrollToTop() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
 
   useEffect(() => {
+    const id = hash.startsWith("#") ? hash.slice(1) : "";
+    const el = id ? document.getElementById(id) : null;
+    if (el) {
+      el.scrollIntoView({ block: "start", behavior: "instant" });
+      return;
+    }
     if (pathname) {
       window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     }
-  }, [pathname]);
+  }, [pathname, hash]);
 
   return null;
 }

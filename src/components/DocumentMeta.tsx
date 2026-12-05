@@ -43,6 +43,8 @@ export function DocumentMeta() {
 
   useEffect(() => {
     const meta = metaForPathname(pathname);
+    // The shell owns the only <title>. createRoot hoists a second one if a page renders <title>.
+    document.title = meta.title;
     const descriptions = [
       ...document.head.querySelectorAll('meta[name="description"]'),
     ];

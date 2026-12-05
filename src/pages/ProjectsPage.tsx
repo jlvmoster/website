@@ -2,7 +2,6 @@ import { Card } from "../components/Card";
 import { SimpleLayout } from "../components/SimpleLayout";
 import { projects } from "../content/projects";
 import { clsx } from "../lib/clsx";
-import { routeMeta } from "../lib/siteMeta";
 
 export function ProjectsPage() {
   const sparse = projects.length < 3;
@@ -11,7 +10,6 @@ export function ProjectsPage() {
       title="Things I've built — and a few that are still in flight."
       intro="A short list of side projects, write-ups, and infrastructure I've worked on outside of my day job. Expect this list to grow as I ship more."
     >
-      <title>{routeMeta.projects.title}</title>
       <ul
         className={clsx(
           "grid grid-cols-1 gap-x-12 gap-y-16",
