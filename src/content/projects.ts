@@ -157,10 +157,12 @@ export function getAdjacentProjects(
   slug: string,
   list: readonly Project[] = projects,
 ): { previous?: Project; next?: Project } {
+  if (list.length < 2) return {};
   const index = list.findIndex((project) => project.slug === slug);
   if (index === -1) return {};
+  // Next is earlier in the list, same direction as getAdjacentArticles.
   return {
-    previous: index > 0 ? list[index - 1] : undefined,
-    next: index < list.length - 1 ? list[index + 1] : undefined,
+    next: index > 0 ? list[index - 1] : undefined,
+    previous: index < list.length - 1 ? list[index + 1] : undefined,
   };
 }
