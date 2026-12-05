@@ -138,6 +138,21 @@ test("route changes reset scroll to the top", async ({ page }) => {
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 });
 
+test("article credits link scrolls to the case study heading", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/articles/how-i-built-moster-dev");
+  await page.getByRole("link", { name: "Credits" }).click();
+  await expect(page).toHaveURL(/\/projects\/moster-dev#credits$/);
+  const heading = page.locator("#credits");
+  await expect(heading).toBeVisible();
+  await expect(heading).toHaveText("Attributions and inspiration");
+  const top = await heading.evaluate((el) => el.getBoundingClientRect().top);
+  expect(top).toBeGreaterThanOrEqual(0);
+  expect(top).toBeLessThan(160);
+});
+
 test("article back button returns to the articles page", async ({ page }) => {
   await page.goto("/articles/hello-world");
 

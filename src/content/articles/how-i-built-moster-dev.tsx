@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
 
 export const meta = {
   title: "How I built moster.dev",
@@ -8,20 +8,6 @@ export const meta = {
 };
 
 export const readingMinutes = 3;
-
-function ExternalLink({
-  href,
-  children,
-}: {
-  href: string;
-  children: ReactNode;
-}) {
-  return (
-    <a href={href} target="_blank" rel="noopener noreferrer">
-      {children}
-    </a>
-  );
-}
 
 export default function HowIBuiltMosterDev() {
   return (
@@ -93,93 +79,10 @@ export default function HowIBuiltMosterDev() {
         requests in a morning: a footer clock, mono labels, a sitemap and social
         card, click-to-copy email, project case studies, and this article.
       </p>
-      <h2>Attributions and inspiration</h2>
       <p>
-        Base template:{" "}
-        <ExternalLink href="https://spotlight.tailwindui.com">
-          Tailwind UI Spotlight
-        </ExternalLink>
-        .
+        <Link to="/projects/moster-dev#credits">Credits</Link> for the template,
+        inspiration, and Mobbin references are on the case study.
       </p>
-      <p>
-        Recent inspiration:{" "}
-        <ExternalLink href="https://www.bricelab.dev">Brice Lab</ExternalLink>.
-        The footer clock, mono labels, case-study pages, and click-to-copy email
-        came from there.
-      </p>
-      <h3>Mobbin references</h3>
-      <h4>Footer clock</h4>
-      <ul>
-        <li>
-          <ExternalLink href="https://mobbin.com/screens/a1ac1617-7316-4679-ae32-4b3d207dc4d3">
-            Open
-          </ExternalLink>
-        </li>
-        <li>
-          <ExternalLink href="https://mobbin.com/screens/523b41f8-960b-4041-a44d-15d09b00ff22">
-            Polywork
-          </ExternalLink>
-        </li>
-        <li>
-          <ExternalLink href="https://mobbin.com/screens/8006e74d-bece-4516-99a8-7098f82e69ae">
-            SeatGeek
-          </ExternalLink>
-        </li>
-      </ul>
-      <h4>Mono labels</h4>
-      <ul>
-        <li>
-          <ExternalLink href="https://mobbin.com/screens/d547993c-873a-475c-ade1-bd33348dd380">
-            Quartz
-          </ExternalLink>
-        </li>
-        <li>
-          <ExternalLink href="https://mobbin.com/screens/2bb9d3f7-a565-4bfb-9bea-153eab2406ee">
-            Tripadvisor
-          </ExternalLink>
-        </li>
-        <li>
-          <ExternalLink href="https://mobbin.com/screens/332dce8b-580a-4424-8f34-c241aca118f2">
-            Jasper
-          </ExternalLink>
-        </li>
-      </ul>
-      <h4>Case-study pages</h4>
-      <ul>
-        <li>
-          <ExternalLink href="https://mobbin.com/screens/044f57f7-17c5-4376-af9f-c372a104f163">
-            Chronicle
-          </ExternalLink>
-        </li>
-        <li>
-          <ExternalLink href="https://mobbin.com/screens/021fb2b7-3613-4623-9c6a-67800b216a30">
-            Maze
-          </ExternalLink>
-        </li>
-        <li>
-          <ExternalLink href="https://mobbin.com/screens/73710ed8-a0b9-4cda-b829-e7bc270a01ad">
-            Dovetail
-          </ExternalLink>
-        </li>
-      </ul>
-      <h4>Click-to-copy email</h4>
-      <ul>
-        <li>
-          <ExternalLink href="https://mobbin.com/screens/255951d6-8ff6-4555-86ea-51a16c6f10b5">
-            Square
-          </ExternalLink>
-        </li>
-        <li>
-          <ExternalLink href="https://mobbin.com/screens/c4d1aeb2-65de-4977-9f8d-311b9b4bebd5">
-            Delphi
-          </ExternalLink>
-        </li>
-        <li>
-          <ExternalLink href="https://mobbin.com/screens/537adac5-f1c9-4b91-a290-0421652b1ea1">
-            Pi
-          </ExternalLink>
-        </li>
-      </ul>
     </>
   );
 }
