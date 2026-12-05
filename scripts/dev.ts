@@ -14,6 +14,9 @@ async function page(req: Request): Promise<Response> {
   const html = stampDocument(
     await shell.text(),
     metaForPathname(new URL(req.url).pathname),
+  ).replace(
+    '<script type="module"',
+    '<script>globalThis.process||={env:{NODE_ENV:"development"}}</script><script type="module"',
   );
   const headers = new Headers(shell.headers);
   headers.delete("content-length");

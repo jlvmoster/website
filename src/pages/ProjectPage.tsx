@@ -10,6 +10,7 @@ import {
   projects,
 } from "../content/projects";
 import { NotFoundPage } from "./NotFoundPage";
+import { fixtureProjects } from "./projectFixtures";
 
 const labelClass =
   "font-mono text-xs font-medium tracking-wide text-zinc-500 uppercase tabular-nums dark:tracking-wider dark:text-zinc-400";
@@ -20,7 +21,10 @@ export function ProjectPage({
   projects?: readonly Project[];
 }) {
   const { slug } = useParams<{ slug: string }>();
-  const source = override ?? fixtureProjects() ?? projects;
+  const source =
+    process.env.NODE_ENV === "production"
+      ? (override ?? projects)
+      : (override ?? fixtureProjects() ?? projects);
   const project = slug ? source.find((item) => item.slug === slug) : undefined;
 
   if (!project) return <NotFoundPage />;
@@ -140,12 +144,4 @@ function AttributionGroup({ group }: { group: CaseStudyGroup }) {
       </ul>
     </li>
   );
-}
-
-// Tests assign window.__projectFixtures before load. Production never sets it.
-function fixtureProjects(): readonly Project[] | undefined {
-  if (typeof window === "undefined") return undefined;
-  const list = (window as { __projectFixtures?: unknown }).__projectFixtures;
-  if (!Array.isArray(list) || list.length < 2) return undefined;
-  return list as readonly Project[];
 }
