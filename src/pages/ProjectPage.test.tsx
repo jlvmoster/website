@@ -3,6 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { App } from "../App";
+import { getProjectBySlug } from "../content/projects";
 
 function render(path: string) {
   return renderToStaticMarkup(
@@ -23,7 +24,10 @@ test("the only case study shows back and hides the neighbor nav", () => {
 
   expect(html).toContain("<title>moster.dev — Jalo Moster</title>");
   expect(html).toContain("learning on agentic development");
-  expect(html).toContain("https://spotlight.tailwindui.com");
+  const spotlight =
+    getProjectBySlug("moster-dev")?.caseStudy.attributions?.[0]?.links[0]?.href;
+  expect(spotlight).toBeTruthy();
+  expect(html).toContain(spotlight ?? "");
   expect(html).toContain('rel="noopener noreferrer"');
   expect(html).toContain("Back to projects");
   expect(html).toContain('href="/projects"');

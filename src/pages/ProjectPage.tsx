@@ -90,7 +90,7 @@ function AttributionList({ groups }: { groups: CaseStudyGroup[] }) {
 
   return (
     <section>
-      <h2>Attributions and inspiration</h2>
+      <h2 id="credits">Attributions and inspiration</h2>
       <ul className="list-none pl-0">
         {rest.map((group) => (
           <AttributionGroup key={group.label} group={group} />
