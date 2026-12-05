@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import { navItems } from "../content/nav";
 import {
   ATLANTA_PREFIX,
@@ -55,7 +55,6 @@ export function FooterClockFace({ instant }: { instant: Date | null }) {
 }
 
 export function Footer() {
-  const { pathname } = useLocation();
   return (
     <footer className="mt-32 flex-none">
       <ContainerOuter>
@@ -64,24 +63,21 @@ export function Footer() {
             <div className="flex flex-col gap-8">
               <div className="flex flex-col items-center justify-between gap-6 sm:flex-row">
                 <div className="flex flex-wrap justify-center gap-x-6 gap-y-1 text-sm font-medium text-zinc-800 dark:text-zinc-200">
-                  {navItems.map((item) => {
-                    const active =
-                      pathname === item.href ||
-                      pathname.startsWith(`${item.href}/`);
-                    return (
-                      <Link
-                        key={item.href}
-                        to={item.href}
-                        className={clsx(
+                  {navItems.map((item) => (
+                    <NavLink
+                      key={item.href}
+                      to={item.href}
+                      caseSensitive
+                      className={({ isActive }) =>
+                        clsx(
                           "cursor-pointer transition-colors duration-200 ease-out",
-                          active ? "text-accent" : "hover:text-accent",
-                        )}
-                        aria-current={active ? "page" : undefined}
-                      >
-                        {item.label}
-                      </Link>
-                    );
-                  })}
+                          isActive ? "text-accent" : "hover:text-accent",
+                        )
+                      }
+                    >
+                      {item.label}
+                    </NavLink>
+                  ))}
                 </div>
                 <div className="flex flex-wrap justify-center gap-x-5 gap-y-1 text-sm text-zinc-500 dark:text-zinc-400">
                   {socialLinks.map((item) => (
