@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Link, useLocation } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import { navItems } from "../content/nav";
 import { clsx } from "../lib/clsx";
 import { ChevronDownIcon, CloseIcon } from "./icons";
 
 export function MobileNavigation() {
   const [open, setOpen] = useState(false);
-  const { pathname } = useLocation();
 
   useEffect(() => {
     if (!open) return;
@@ -57,26 +56,23 @@ export function MobileNavigation() {
                 </div>
                 <nav className="mt-6">
                   <ul className="-my-2 divide-y divide-zinc-100 font-mono text-base tracking-wide text-zinc-800 dark:divide-zinc-100/5 dark:tracking-wider dark:text-zinc-300">
-                    {navItems.map((item) => {
-                      const active =
-                        pathname === item.href ||
-                        pathname.startsWith(`${item.href}/`);
-                      return (
-                        <li key={item.href}>
-                          <Link
-                            to={item.href}
-                            className={clsx(
+                    {navItems.map((item) => (
+                      <li key={item.href}>
+                        <NavLink
+                          to={item.href}
+                          caseSensitive
+                          className={({ isActive }) =>
+                            clsx(
                               "block cursor-pointer py-2 transition-colors duration-200 ease-out",
-                              active ? "text-accent" : "hover:text-accent",
-                            )}
-                            aria-current={active ? "page" : undefined}
-                            onClick={() => setOpen(false)}
-                          >
-                            {item.label}
-                          </Link>
-                        </li>
-                      );
-                    })}
+                              isActive ? "text-accent" : "hover:text-accent",
+                            )
+                          }
+                          onClick={() => setOpen(false)}
+                        >
+                          {item.label}
+                        </NavLink>
+                      </li>
+                    ))}
                   </ul>
                 </nav>
               </div>
