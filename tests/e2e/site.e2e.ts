@@ -125,6 +125,97 @@ test("mobile menu opens and navigates", async ({ page }) => {
   await expect(page).toHaveURL(/\/about$/);
 });
 
+test("mobile menu moves focus in, traps tab, and restores it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/about");
+
+  const openMenu = page.getByRole("button", { name: "Open menu" });
+  for (let i = 0; i < 8; i++) {
+    if (
+      await openMenu.evaluate((button) => button === document.activeElement)
+    ) {
+      break;
+    }
+    await page.keyboard.press("Tab");
+  }
+  await expect(openMenu).toBeFocused();
+
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog");
+  const panelClose = dialog
+    .locator("div.rounded-3xl")
+    .getByRole("button", { name: "Close menu" });
+  await expect(panelClose).toBeFocused();
+
+  const focusStop = () =>
+    dialog.evaluate((node) => {
+      const active = document.activeElement;
+      if (!active || !node.contains(active)) return "outside";
+      const panel = node.querySelector("div.rounded-3xl");
+      const place = panel?.contains(active) ? "panel" : "backdrop";
+      const name =
+        active.getAttribute("aria-label") || active.textContent?.trim() || "";
+      return `${place}:${name}`;
+    });
+
+  const stops = await dialog.evaluate(
+    (node) =>
+      node.querySelectorAll(
+        'a[href], button:not([disabled]):not([tabindex="-1"])',
+      ).length,
+  );
+  const seen: string[] = [];
+  for (let i = 0; i < stops; i++) {
+    const stop = await focusStop();
+    expect(stop).not.toBe("outside");
+    seen.push(stop);
+    await page.keyboard.press("Tab");
+  }
+  expect(await focusStop()).toBe(seen[0]);
+  expect(new Set(seen).size).toBe(stops);
+
+  for (let i = 0; i < stops; i++) {
+    await page.keyboard.press("Shift+Tab");
+    expect(await focusStop()).not.toBe("outside");
+  }
+  expect(await focusStop()).toBe(seen[0]);
+
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(openMenu).toBeFocused();
+
+  await page.keyboard.press("Enter");
+  await expect(panelClose).toBeFocused();
+  await panelClose.click();
+  await expect(dialog).toBeHidden();
+  await expect(openMenu).toBeFocused();
+});
+
+test("mobile menu closes when the viewport crosses md", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/about");
+
+  await page.getByRole("button", { name: "Open menu" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+
+  await page.setViewportSize({ width: 768, height: 844 });
+  await expect(dialog).toBeHidden();
+  await expect
+    .poll(() =>
+      page.evaluate(() => document.getElementById("root")?.inert ?? false),
+    )
+    .toBe(false);
+
+  const desktopAbout = page
+    .locator("header")
+    .getByRole("link", { name: "About" });
+  await desktopAbout.focus();
+  await expect(desktopAbout).toBeFocused();
+});
+
 test("route changes reset scroll to the top", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
