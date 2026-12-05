@@ -1,11 +1,9 @@
 import { Link } from "react-router-dom";
 import { Container } from "../components/Container";
-import { notFoundShell } from "../lib/siteMeta";
 
 export function NotFoundPage() {
   return (
     <Container className="mt-16 sm:mt-32">
-      <title>{notFoundShell.title}</title>
       <div className="max-w-xl">
         <p className="text-sm font-medium tracking-wide text-accent">404</p>
         <h1 className="mt-3 text-4xl font-bold tracking-tight text-zinc-800 sm:text-5xl dark:text-zinc-100">

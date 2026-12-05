@@ -2,7 +2,6 @@ import { Card } from "../components/Card";
 import { Section } from "../components/Section";
 import { SimpleLayout } from "../components/SimpleLayout";
 import { type Tool, uses } from "../content/uses";
-import { routeMeta } from "../lib/siteMeta";
 import { slugify } from "../lib/slugify";
 
 function ToolItem({ tool }: { tool: Tool }) {
@@ -38,7 +37,6 @@ export function UsesPage() {
       title="The hardware, software, and small luxuries I use to do my job."
       intro="A running inventory of the tools I actually reach for day to day. I'll keep this current as things change."
     >
-      <title>{routeMeta.uses.title}</title>
       <nav
         aria-label="Uses categories"
         className="mb-10 flex flex-wrap gap-x-5 gap-y-2 border-b border-zinc-100 pb-6 font-mono text-sm font-medium tracking-wide text-zinc-600 dark:border-zinc-700/40 dark:tracking-wider dark:text-zinc-400"
