@@ -75,8 +75,8 @@ export function ProjectPage() {
               previous && next && "sm:grid-cols-2",
             )}
           >
-            {previous ? <Neighbor label="Previous" project={previous} /> : null}
             {next ? <Neighbor label="Next" project={next} /> : null}
+            {previous ? <Neighbor label="Previous" project={previous} /> : null}
           </nav>
         ) : null}
       </div>
