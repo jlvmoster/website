@@ -193,6 +193,29 @@ test("mobile menu moves focus in, traps tab, and restores it", async ({
   await expect(openMenu).toBeFocused();
 });
 
+test("mobile menu closes when the viewport crosses md", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/about");
+
+  await page.getByRole("button", { name: "Open menu" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+
+  await page.setViewportSize({ width: 768, height: 844 });
+  await expect(dialog).toBeHidden();
+  await expect
+    .poll(() =>
+      page.evaluate(() => document.getElementById("root")?.inert ?? false),
+    )
+    .toBe(false);
+
+  const desktopAbout = page
+    .locator("header")
+    .getByRole("link", { name: "About" });
+  await desktopAbout.focus();
+  await expect(desktopAbout).toBeFocused();
+});
+
 test("route changes reset scroll to the top", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");

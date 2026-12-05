@@ -31,6 +31,14 @@ export function MobileNavigation() {
     if (root) root.inert = true;
     closeButtonRef.current?.focus({ preventScroll: true });
 
+    // md:hidden hides the opener at 768px. Close so the desktop nav is reachable.
+    const desktop = window.matchMedia("(min-width: 768px)");
+    const onDesktop = (event: MediaQueryListEvent) => {
+      if (!event.matches) return;
+      setOpen(false);
+    };
+    desktop.addEventListener("change", onDesktop);
+
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         returnFocusRef.current = true;
@@ -57,6 +65,7 @@ export function MobileNavigation() {
     };
     window.addEventListener("keydown", onKey);
     return () => {
+      desktop.removeEventListener("change", onDesktop);
       window.removeEventListener("keydown", onKey);
       if (root) root.inert = false;
     };
