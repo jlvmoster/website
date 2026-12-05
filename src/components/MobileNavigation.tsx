@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { NavLink } from "react-router-dom";
 import { navItems } from "../content/nav";
@@ -7,19 +7,65 @@ import { ChevronDownIcon, CloseIcon } from "./icons";
 
 export function MobileNavigation() {
   const [open, setOpen] = useState(false);
+  const openButtonRef = useRef<HTMLButtonElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const returnFocusRef = useRef(false);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+  function closeMenu() {
+    returnFocusRef.current = true;
+    setOpen(false);
+  }
+
+  useLayoutEffect(() => {
+    const root = document.getElementById("root");
+    if (!open) {
+      if (returnFocusRef.current) {
+        returnFocusRef.current = false;
+        openButtonRef.current?.focus({ preventScroll: true });
+      }
+      return;
+    }
+
+    // showModal() marks the rest of the page inert. aria-modal does not.
+    // Chromium still parks Tab on document.body after the last control.
+    if (root) root.inert = true;
+    closeButtonRef.current?.focus({ preventScroll: true });
+
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        returnFocusRef.current = true;
+        setOpen(false);
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const dialog =
+        closeButtonRef.current?.closest<HTMLElement>("[role=dialog]");
+      if (!dialog) return;
+      const focusable = [
+        ...dialog.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]):not([tabindex="-1"])',
+        ),
+      ];
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!first || !last) return;
+      const active = document.activeElement;
+      const atEdge = event.shiftKey ? active === first : active === last;
+      if (!atEdge && dialog.contains(active)) return;
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus({ preventScroll: true });
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      if (root) root.inert = false;
+    };
   }, [open]);
 
   return (
     <>
       <button
+        ref={openButtonRef}
         type="button"
         className="group flex cursor-pointer items-center rounded-full bg-white/90 px-4 py-2 font-mono text-sm font-medium tracking-wide text-zinc-800 shadow-lg ring-1 shadow-zinc-800/5 ring-zinc-900/5 backdrop-blur-sm transition-[box-shadow,background-color,transform] duration-200 ease-out active:scale-[0.97] motion-reduce:active:scale-100 dark:bg-zinc-800/90 dark:text-zinc-200 dark:ring-white/10 dark:tracking-wider dark:hover:ring-white/20"
         onClick={() => setOpen(true)}
@@ -38,15 +84,17 @@ export function MobileNavigation() {
                 type="button"
                 className="fixed inset-0 cursor-pointer bg-zinc-800/40 backdrop-blur-xs dark:bg-black/80"
                 aria-label="Close menu"
-                onClick={() => setOpen(false)}
+                tabIndex={-1}
+                onClick={closeMenu}
               />
               <div className="fixed inset-x-4 top-8 z-50 origin-top rounded-3xl bg-white p-8 ring-1 ring-zinc-900/5 dark:bg-zinc-900 dark:ring-zinc-800">
                 <div className="flex flex-row-reverse items-center justify-between">
                   <button
+                    ref={closeButtonRef}
                     type="button"
                     aria-label="Close menu"
                     className="-m-1 cursor-pointer rounded-md p-1 transition-colors duration-200 ease-out hover:text-zinc-800 dark:hover:text-zinc-200"
-                    onClick={() => setOpen(false)}
+                    onClick={closeMenu}
                   >
                     <CloseIcon className="h-6 w-6 text-zinc-500 dark:text-zinc-400" />
                   </button>
