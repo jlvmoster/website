@@ -1,27 +1,35 @@
 import { Link, useParams } from "react-router-dom";
-import { Card } from "../components/Card";
 import { Container } from "../components/Container";
 import { ArrowLeftIcon } from "../components/icons";
+import { NeighborNav } from "../components/NeighborNav";
 import { Prose } from "../components/Prose";
 import {
   type CaseStudyGroup,
   getAdjacentProjects,
-  getProjectBySlug,
   type Project,
+  projects,
 } from "../content/projects";
-import { clsx } from "../lib/clsx";
 import { NotFoundPage } from "./NotFoundPage";
+import { fixtureProjects } from "./projectFixtures";
 
 const labelClass =
   "font-mono text-xs font-medium tracking-wide text-zinc-500 uppercase tabular-nums dark:tracking-wider dark:text-zinc-400";
 
-export function ProjectPage() {
+export function ProjectPage({
+  projects: override,
+}: {
+  projects?: readonly Project[];
+}) {
   const { slug } = useParams<{ slug: string }>();
-  const project = slug ? getProjectBySlug(slug) : undefined;
+  const source =
+    process.env.NODE_ENV === "production"
+      ? (override ?? projects)
+      : (override ?? fixtureProjects() ?? projects);
+  const project = slug ? source.find((item) => item.slug === slug) : undefined;
 
   if (!project) return <NotFoundPage />;
 
-  const { previous, next } = getAdjacentProjects(project.slug);
+  const { previous, next } = getAdjacentProjects(project.slug, source);
 
   return (
     <Container className="mt-16 lg:mt-32">
@@ -64,18 +72,31 @@ export function ProjectPage() {
             <AttributionList groups={project.caseStudy.attributions} />
           ) : null}
         </Prose>
-        {previous || next ? (
-          <nav
-            aria-label="More projects"
-            className={clsx(
-              "mt-16 grid grid-cols-1 gap-8",
-              previous && next && "sm:grid-cols-2",
-            )}
-          >
-            {next ? <Neighbor label="Next" project={next} /> : null}
-            {previous ? <Neighbor label="Previous" project={previous} /> : null}
-          </nav>
-        ) : null}
+        <NeighborNav
+          heading="More projects"
+          headingId="more-projects-heading"
+          cta="Read project"
+          next={
+            next
+              ? {
+                  label: "Next",
+                  title: next.name,
+                  description: next.description,
+                  href: `/projects/${next.slug}`,
+                }
+              : undefined
+          }
+          previous={
+            previous
+              ? {
+                  label: "Previous",
+                  title: previous.name,
+                  description: previous.description,
+                  href: `/projects/${previous.slug}`,
+                }
+              : undefined
+          }
+        />
       </div>
     </Container>
   );
@@ -122,24 +143,5 @@ function AttributionGroup({ group }: { group: CaseStudyGroup }) {
         ))}
       </ul>
     </li>
-  );
-}
-
-function Neighbor({
-  label,
-  project,
-}: {
-  label: "Previous" | "Next";
-  project: Project;
-}) {
-  return (
-    <Card>
-      <Card.Eyebrow>{label}</Card.Eyebrow>
-      <Card.Title as="h2" href={`/projects/${project.slug}`}>
-        {project.name}
-      </Card.Title>
-      <Card.Description>{project.description}</Card.Description>
-      <Card.Cta>{label} project</Card.Cta>
-    </Card>
   );
 }
