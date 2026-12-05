@@ -6,16 +6,12 @@ export PATH="$HOME/.bun/bin:$PATH:${PATH:-}"
 
 log() { printf '[install-ui-skills] %s\n' "$*"; }
 
-# Prefer a real Node for skill CLIs; fall back to bunx where possible.
+# Prefer a real Node for skill CLIs.
 if ! command -v npm >/dev/null 2>&1; then
   if [ -s "$HOME/.nvm/nvm.sh" ]; then
     # shellcheck disable=SC1090
     . "$HOME/.nvm/nvm.sh"
   fi
-fi
-
-if ! command -v npm >/dev/null 2>&1 && command -v bun >/dev/null 2>&1; then
-  log "npm missing; attempting bun-based installs where possible"
 fi
 
 if command -v npm >/dev/null 2>&1; then
