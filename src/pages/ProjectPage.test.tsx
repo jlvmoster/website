@@ -22,7 +22,7 @@ test("project cards link to the case study", () => {
 test("the only case study shows back and hides the neighbor nav", () => {
   const html = render("/projects/moster-dev");
 
-  expect(html).toContain("<title>moster.dev — Jalo Moster</title>");
+  expect(html).not.toContain("<title");
   expect(html).toContain("learning on agentic development");
   const spotlight =
     getProjectBySlug("moster-dev")?.caseStudy.attributions?.[0]?.links[0]?.href;
@@ -41,7 +41,7 @@ test("an unknown project slug renders the site not-found page", () => {
   const html = render("/projects/this-slug-does-not-exist");
 
   expect(html).toContain("Page not found.");
-  expect(html).toContain("<title>Not found — Jalo Moster</title>");
+  expect(html).not.toContain("<title");
   expect(html).not.toContain("Back to projects");
   expect(html).not.toContain("agentic development");
 });

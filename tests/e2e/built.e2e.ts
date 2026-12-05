@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { routeMeta } from "../../src/lib/siteMeta";
+import { metaForPathname, routeMeta } from "../../src/lib/siteMeta";
 import { expectMobileMenuAboveAvatar } from "./mobile-menu-stack";
 
 test("built artifact serves the SPA shell", async ({ page }) => {
@@ -192,6 +192,42 @@ test("unknown article slugs return 404 and a known slug returns 200", async ({
   await expect(
     page.getByRole("heading", { name: "Article not found." }),
   ).toBeVisible();
+});
+
+test("built pages have one title in the shell and after hydration", async ({
+  page,
+}) => {
+  const paths = [
+    "/",
+    "/about",
+    "/articles/how-i-built-moster-dev",
+    "/projects/moster-dev",
+    "/no-such-page",
+  ];
+
+  for (const path of paths) {
+    const expected = metaForPathname(path).title;
+    const raw = await page.request.get(path);
+    const html = await raw.text();
+    expect(
+      [...html.matchAll(/<title>([^<]*)<\/title>/g)].map((match) => match[1]),
+    ).toEqual([expected]);
+
+    await page.goto(path);
+    await expect(page.locator("#root")).toBeAttached();
+    await expect(page).toHaveTitle(expected);
+    expect(await page.locator("head > title").allTextContents()).toEqual([
+      expected,
+    ]);
+  }
+
+  await page.goto("/");
+  await page.locator("footer a[href='/about']").click();
+  await expect(page).toHaveURL(/\/about$/);
+  await expect(page).toHaveTitle(metaForPathname("/about").title);
+  expect(await page.locator("head > title").allTextContents()).toEqual([
+    metaForPathname("/about").title,
+  ]);
 });
 
 test("built artifact sets per-route document titles", async ({ page }) => {

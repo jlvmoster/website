@@ -2,7 +2,6 @@ import { Link, useParams } from "react-router-dom";
 import { ArticleLayout } from "../components/ArticleLayout";
 import { Container } from "../components/Container";
 import { getAdjacentArticles, getArticleBySlug } from "../content/articles";
-import { articleNotFound, articlePageMeta } from "../lib/siteMeta";
 
 export function ArticlePage() {
   const { slug } = useParams<{ slug: string }>();
@@ -11,7 +10,6 @@ export function ArticlePage() {
   if (!article) {
     return (
       <Container className="mt-16 sm:mt-32">
-        <title>{articleNotFound.title}</title>
         <h1 className="text-4xl font-bold tracking-tight text-zinc-800 sm:text-5xl dark:text-zinc-100">
           Article not found.
         </h1>
@@ -30,7 +28,6 @@ export function ArticlePage() {
   }
 
   const { previous, next } = getAdjacentArticles(article.slug);
-  const meta = articlePageMeta(article);
   return (
     <ArticleLayout
       article={article}
@@ -38,7 +35,6 @@ export function ArticlePage() {
       previous={previous}
       next={next}
     >
-      <title>{meta.title}</title>
       <article.Component />
     </ArticleLayout>
   );
