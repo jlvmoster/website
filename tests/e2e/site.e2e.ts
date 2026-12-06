@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { careerExperiencePhrase } from "../../src/lib/careerYears";
 import { expectMobileMenuAboveAvatar } from "./mobile-menu-stack";
 
@@ -651,4 +651,126 @@ test("client-side navigation swaps document.title without a full reload", async 
     () => (window as unknown as { __navMarker?: string }).__navMarker,
   );
   expect(marker).toBe("kept");
+});
+
+const projectFixtures = ["Alpha", "Bravo", "Charlie"].map((name) => ({
+  slug: name.toLowerCase(),
+  name,
+  description: `${name} blurb`,
+  link: { href: "https://example.com", label: name },
+  logo: "/images/logos/moster.svg",
+  caseStudy: {
+    description: `${name} dek`,
+    sections: [{ heading: "Why", body: `${name} body` }],
+  },
+}));
+
+async function readNeighbor(page: Page, name: string) {
+  const nav = page.getByRole("navigation", { name });
+  await expect(nav).toBeVisible();
+  await expect(nav.getByRole("heading", { level: 2 })).toHaveText(name);
+  await expect(nav.getByRole("heading", { level: 3 }).first()).toBeVisible();
+  return nav
+    .locator(".group")
+    .first()
+    .evaluate((el) => {
+      const grid = el.parentElement;
+      const heading = grid?.previousElementSibling;
+      const title = el.querySelector("h3");
+      if (!grid || !heading || !title) throw new Error("neighbor markup");
+      const headingStyle = getComputedStyle(heading);
+      const titleStyle = getComputedStyle(title);
+      return {
+        cardWidth: el.getBoundingClientRect().width,
+        gridWidth: grid.getBoundingClientRect().width,
+        headingColor: headingStyle.color,
+        headingSize: headingStyle.fontSize,
+        headingWeight: headingStyle.fontWeight,
+        titleSize: titleStyle.fontSize,
+        titleLevel: title.tagName,
+      };
+    });
+}
+
+test("stubbed project neighbors match the article nav", async ({ browser }) => {
+  const headingColors = new Set<string>();
+
+  for (const colorScheme of ["light", "dark"] as const) {
+    for (const viewport of [
+      { width: 1280, height: 800 },
+      { width: 390, height: 800 },
+    ] as const) {
+      const context = await browser.newContext({ colorScheme, viewport });
+      const page = await context.newPage();
+      try {
+        await page.goto("/articles/how-i-built-moster-dev");
+        const article = await readNeighbor(page, "More writing");
+
+        await page.addInitScript((fixtures) => {
+          (
+            window as unknown as { __projectFixtures: unknown }
+          ).__projectFixtures = fixtures;
+        }, projectFixtures);
+        await page.goto("/projects/alpha");
+        expect(
+          await page.evaluate(() =>
+            document.documentElement.classList.contains("dark"),
+          ),
+        ).toBe(colorScheme === "dark");
+
+        const project = await readNeighbor(page, "More projects");
+        expect(project.titleLevel).toBe(article.titleLevel);
+        expect(project.titleLevel).toBe("H3");
+        expect(project.headingSize).toBe(article.headingSize);
+        expect(project.headingWeight).toBe(article.headingWeight);
+        expect(project.headingColor).toBe(article.headingColor);
+        expect(project.titleSize).toBe(article.titleSize);
+        expect(Math.abs(project.cardWidth - article.cardWidth)).toBeLessThan(1);
+        if (viewport.width >= 640) {
+          expect(project.cardWidth).toBeGreaterThan(project.gridWidth * 0.4);
+          expect(project.cardWidth).toBeLessThan(project.gridWidth * 0.6);
+        } else {
+          expect(project.cardWidth).toBeGreaterThan(project.gridWidth * 0.95);
+        }
+        headingColors.add(project.headingColor);
+
+        if (colorScheme === "light" && viewport.width === 1280) {
+          const first = page.getByRole("navigation", { name: "More projects" });
+          await expect(first.getByText("Next", { exact: true })).toHaveCount(0);
+          await expect(
+            first.getByText("Previous", { exact: true }),
+          ).toBeVisible();
+          await expect(first.getByText("Read project")).toHaveCount(1);
+          await first.getByRole("link", { name: "Bravo" }).click();
+          await expect(page).toHaveURL(/\/projects\/bravo$/);
+
+          const middle = page.getByRole("navigation", {
+            name: "More projects",
+          });
+          const titles = middle.getByRole("heading", { level: 3 });
+          await expect(titles).toHaveCount(2);
+          await expect(titles.nth(0)).toHaveText("Alpha");
+          await expect(titles.nth(1)).toHaveText("Charlie");
+          await expect(middle.getByText("Read project")).toHaveCount(2);
+          const both = await readNeighbor(page, "More projects");
+          expect(Math.abs(both.cardWidth - article.cardWidth)).toBeLessThan(1);
+
+          await page.goto("/projects/charlie");
+          const last = page.getByRole("navigation", { name: "More projects" });
+          await expect(last.getByRole("heading", { level: 3 })).toHaveCount(1);
+          await expect(last.getByRole("heading", { level: 3 })).toHaveText(
+            "Bravo",
+          );
+          await expect(last.getByText("Next", { exact: true })).toBeVisible();
+          await expect(last.getByText("Previous", { exact: true })).toHaveCount(
+            0,
+          );
+        }
+      } finally {
+        await context.close();
+      }
+    }
+  }
+
+  expect(headingColors.size).toBe(2);
 });

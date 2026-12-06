@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { ArticleWithSlug } from "../content/articles";
 import { formatDate } from "../lib/formatDate";
-import { Card } from "./Card";
 import { Container } from "./Container";
 import { ArrowLeftIcon } from "./icons";
+import { NeighborNav } from "./NeighborNav";
 import { Prose } from "./Prose";
 
 type ArticleLayoutProps = {
@@ -22,8 +22,6 @@ export function ArticleLayout({
   next,
   children,
 }: ArticleLayoutProps) {
-  const hasMore = Boolean(previous || next);
-
   return (
     <Container className="mt-16 lg:mt-32">
       <div className="xl:relative">
@@ -64,43 +62,33 @@ export function ArticleLayout({
             </header>
             <Prose className="mt-8">{children}</Prose>
           </article>
-          {hasMore ? (
-            <nav aria-labelledby="more-writing-heading" className="mt-16">
-              <h2
-                id="more-writing-heading"
-                className="text-sm font-semibold text-zinc-800 dark:text-zinc-100"
-              >
-                More writing
-              </h2>
-              <div className="mt-8 grid grid-cols-1 gap-8 sm:grid-cols-2">
-                {next ? <RelatedArticle label="Next" article={next} /> : null}
-                {previous ? (
-                  <RelatedArticle label="Previous" article={previous} />
-                ) : null}
-              </div>
-            </nav>
-          ) : null}
+          <NeighborNav
+            heading="More writing"
+            headingId="more-writing-heading"
+            cta="Read article"
+            next={
+              next
+                ? {
+                    label: "Next",
+                    title: next.title,
+                    description: next.description,
+                    href: `/articles/${next.slug}`,
+                  }
+                : undefined
+            }
+            previous={
+              previous
+                ? {
+                    label: "Previous",
+                    title: previous.title,
+                    description: previous.description,
+                    href: `/articles/${previous.slug}`,
+                  }
+                : undefined
+            }
+          />
         </div>
       </div>
     </Container>
-  );
-}
-
-function RelatedArticle({
-  label,
-  article,
-}: {
-  label: string;
-  article: ArticleWithSlug;
-}) {
-  return (
-    <Card>
-      <Card.Eyebrow>{label}</Card.Eyebrow>
-      <Card.Title as="h3" href={`/articles/${article.slug}`}>
-        {article.title}
-      </Card.Title>
-      <Card.Description>{article.description}</Card.Description>
-      <Card.Cta>Read article</Card.Cta>
-    </Card>
   );
 }
