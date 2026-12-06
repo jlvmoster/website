@@ -61,7 +61,7 @@ src/
   App.tsx                 # LayoutShell + Routes table
   pages/                  # HomePage, AboutPage, ArticlesPage, ArticlePage, ProjectsPage, ProjectPage, UsesPage, NotFoundPage
   components/             # LayoutShell, Header, Footer, Container, Card, SimpleLayout, Section, Prose,
-                          # Avatar, ThemeToggle, MobileNavigation, ArticleLayout, SocialLink, DocumentMeta, icons
+                          # Avatar, ThemeToggle, MobileNavigation, ArticleLayout, NeighborNav (shared by the article and project pages), SocialLink, DocumentMeta, icons
   components/home/        # Resume, ArticleCard
   content/articles/       # index.ts (loader + types) + <slug>.tsx (typed TS modules; no MDX)
   content/                # projects.ts (list + case studies), uses.ts, resume.ts
