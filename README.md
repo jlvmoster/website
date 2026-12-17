@@ -41,13 +41,13 @@ bun run dev              # http://localhost:3000 with HMR
 
 | Path              | What                                                                                                                                                              |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/`               | Hero (verbatim "my pleasure" copy, three socials, and mailto), 4 most-recent articles, Resume timeline + Download CV.                                             |
+| `/`               | Hero (verbatim "my pleasure" copy, three socials, and mailto), up to 4 most-recent articles, Resume timeline + Download CV.                                       |
 | `/about`          | Portrait + multi-paragraph bio + social column with mailto.                                                                                                       |
 | `/articles`       | Reverse-chronological list of typed TSX article modules.                                                                                                          |
 | `/articles/:slug` | Individual article rendered via `ArticleLayout` + `<Prose>` (back-arrow navigates to `/articles`).                                                                |
 | `/projects`       | Grid of project cards. Each card links to that project's case study.                                                                                              |
 | `/projects/:slug` | Case study from typed project content. "Back to projects" is always shown; previous/next render only when another project exists. Unknown slugs use the site 404. |
-| `/uses`           | Section-based list of hardware, AI tools, and skills & plugins.                                                                                                   |
+| `/uses`           | Section-based list of hardware, AI tools, skills & plugins, and the Barista's counter.                                                                            |
 | `*`               | Minimal NotFoundPage.                                                                                                                                             |
 
 Hard-refresh on a known route returns 200 from Vercel. `/`, `/about`, `/articles`, `/projects`, `/uses`, a known `/articles/<slug>`, and a known `/projects/<slug>` are files under `dist/`. `vercel.json` rewrites are a fallback when no file matches. Any other path, including an unknown article or project slug, returns HTTP 404 with the same shell. An unknown article slug still renders the article-not-found page. An unknown project slug renders NotFoundPage.
@@ -64,9 +64,9 @@ src/
                           # Avatar, ThemeToggle, MobileNavigation, ArticleLayout, NeighborNav (shared by the article and project pages), SocialLink, DocumentMeta, icons
   components/home/        # Resume, ArticleCard
   content/articles/       # index.ts (loader + types) + <slug>.tsx (typed TS modules; no MDX)
-  content/                # projects.ts (list + case studies), uses.ts, resume.ts
+  content/                # projects.ts (list + case studies), uses.ts, resume.ts, nav.ts
   lib/                    # clsx.ts, formatDate.ts, useTheme.ts, siteMeta.ts,
-                          # careerYears.ts, atlantaTime.ts, copyEmail.ts
+                          # careerYears.ts, atlantaTime.ts, copyEmail.ts, slugify.ts
   styles/globals.css      # Tailwind v4 + @plugin typography + zinc/red tokens + class-based dark
 scripts/
   dev.ts                  # Bun.serve dev loop with HMR + SPA fallback; stamps meta per route (unknown paths stay 200)
@@ -91,7 +91,7 @@ vercel.json               # Vercel static SPA config (rewrites + headers)
 
 The Header toggle switches between the resolved light and dark themes and persists the choice in `localStorage["theme"]`. First load defaults to `system`, so the OS preference is honored until the user chooses light or dark. An inline anti-flicker script in `src/index.html` runs synchronously before React mounts, so the right theme class lands on `<html>` before first paint — no FOUC.
 
-Design tokens are exposed as CSS variables in `src/styles/globals.css`: `--bg`, `--fg`, `--muted`, `--accent`, `--panel`, `--ring`, `--font-sans`, `--font-serif`, `--font-mono`. Values map to a zinc base with a Chick-fil-A red accent (`#e51636` / `#ff4f5e`). The `@theme` block exposes each `--color-*` token as a Tailwind utility (`bg-bg`, `text-fg`, `text-accent`, etc.) so the toggle is a single `html.dark` class swap, and sets `--font-mono` to the system mono stack so the `font-mono` utility matches `code` / `pre`. `--font-sans` and `--font-serif` are `:root` variables, not exposed through `@theme`. Typography uses system font stacks only.
+Design tokens are exposed as CSS variables in `src/styles/globals.css`: `--bg`, `--fg`, `--accent`, `--panel`, `--ring`, `--font-sans`, `--font-mono`. Values map to a zinc base with a Chick-fil-A red accent (`#e51636` / `#ff4f5e`). The `@theme` block exposes each `--color-*` token as a Tailwind utility (`bg-bg`, `text-fg`, `text-accent`, etc.) so the toggle is a single `html.dark` class swap, and sets `--font-mono` to the system mono stack so the `font-mono` utility matches `code` / `pre`. `--font-sans` is a `:root` variable, not exposed through `@theme`. Typography uses system font stacks only.
 
 ## Testing
 
@@ -105,7 +105,7 @@ Design tokens are exposed as CSS variables in `src/styles/globals.css`: `--bg`, 
 
 Two systems, one job each:
 
-- **GitHub Actions** runs the `check` job on every pull request and push to `qa` and `master`: `bun install --frozen-lockfile`, `setup:browsers`, `check`, `build`, `bun test`, `bunx playwright test`, `bun run test:e2e:built`. Feature pull requests target `qa`. It never deploys.
+- **GitHub Actions** runs the `check` job on every pull request and push to `qa` and `master`: `bun install --frozen-lockfile`, `setup:browsers`, `check`, `bun test`, `bunx playwright test`, `bun run test:e2e:built`. The built Playwright config runs `bun run build && bun run preview`, so a broken build still fails the job. Feature pull requests target `qa`. It never deploys.
 - **Vercel Git Integration** deploys. Push to `master` → production; push to a PR branch → preview. Vercel builds from the repo root so the committed `vercel.json` (four literal rewrites + security headers) applies.
 
 GitHub branch protection should require `check` before a pull request merges. Vercel does not read that ruleset: add the `check` workflow under the project's Deployment Checks or a push to the production branch promotes while CI is still running. Confirm the Production Branch is `master`. No deploy credentials exist in the repo or in Actions secrets — the Vercel GitHub App authenticates. Break-glass is `bunx vercel --prod` from a `vercel link`-ed checkout.
