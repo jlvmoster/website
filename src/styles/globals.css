@@ -5,7 +5,6 @@
 :root {
   --bg: #fafafa;
   --fg: #18181b;
-  --muted: #52525b;
   --accent: #e51636;
   --panel: #ffffff;
   --ring: rgb(244 244 245);
@@ -17,14 +16,12 @@
   --font-sans:
     ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
-  --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", serif;
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
 }
 
 :root.dark {
   --bg: #09090b;
   --fg: #e4e4e7;
-  --muted: #a1a1aa;
   --accent: #ff4f5e;
   --panel: #18181b;
   --ring: rgb(212 212 216 / 0.2);
@@ -38,7 +35,6 @@
 @theme {
   --color-bg: var(--bg);
   --color-fg: var(--fg);
-  --color-muted: var(--muted);
   --color-accent: var(--accent);
   --color-panel: var(--panel);
   --color-ring: var(--ring);
