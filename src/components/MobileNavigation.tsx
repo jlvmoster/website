@@ -9,19 +9,30 @@ export function MobileNavigation() {
   const [open, setOpen] = useState(false);
   const openButtonRef = useRef<HTMLButtonElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const returnFocusRef = useRef(false);
+  const closeFocusRef = useRef<"opener" | "main" | "desktop" | null>(null);
 
   function closeMenu() {
-    returnFocusRef.current = true;
+    closeFocusRef.current = "opener";
     setOpen(false);
   }
 
   useLayoutEffect(() => {
     const root = document.getElementById("root");
     if (!open) {
-      if (returnFocusRef.current) {
-        returnFocusRef.current = false;
+      const target = closeFocusRef.current;
+      closeFocusRef.current = null;
+      if (target === "opener") {
         openButtonRef.current?.focus({ preventScroll: true });
+      } else if (target === "main") {
+        document
+          .querySelector<HTMLElement>("main")
+          ?.focus({ preventScroll: true });
+      } else if (target === "desktop") {
+        const link =
+          document.querySelector<HTMLElement>(
+            "header nav a[aria-current='page']",
+          ) ?? document.querySelector<HTMLElement>("header nav a");
+        link?.focus({ preventScroll: true });
       }
       return;
     }
@@ -35,13 +46,14 @@ export function MobileNavigation() {
     const desktop = window.matchMedia("(min-width: 768px)");
     const onDesktop = (event: MediaQueryListEvent) => {
       if (!event.matches) return;
+      closeFocusRef.current = "desktop";
       setOpen(false);
     };
     desktop.addEventListener("change", onDesktop);
 
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        returnFocusRef.current = true;
+        closeFocusRef.current = "opener";
         setOpen(false);
         return;
       }
@@ -124,7 +136,10 @@ export function MobileNavigation() {
                               isActive ? "text-accent" : "hover:text-accent",
                             )
                           }
-                          onClick={() => setOpen(false)}
+                          onClick={() => {
+                            closeFocusRef.current = "main";
+                            setOpen(false);
+                          }}
                         >
                           {item.label}
                         </NavLink>

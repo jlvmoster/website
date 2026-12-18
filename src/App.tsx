@@ -1,6 +1,6 @@
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { DocumentMeta } from "./components/DocumentMeta";
 import { LayoutShell } from "./components/LayoutShell";
@@ -15,17 +15,21 @@ import { UsesPage } from "./pages/UsesPage";
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
+  const prevPathname = useRef<string | null>(null);
 
   useEffect(() => {
+    const pathnameChanged = prevPathname.current !== pathname;
+    prevPathname.current = pathname;
+    // Same-page hash changes use the browser's smooth scroll.
+    if (!pathnameChanged) return;
+
     const id = hash.startsWith("#") ? hash.slice(1) : "";
     const el = id ? document.getElementById(id) : null;
     if (el) {
       el.scrollIntoView({ block: "start", behavior: "instant" });
       return;
     }
-    if (pathname) {
-      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-    }
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   }, [pathname, hash]);
 
   return null;
