@@ -86,7 +86,7 @@ Current state: v2 redesign complete. Multi-page React 19 SPA via `react-router-d
 - `playwright.config.ts`, `playwright.built.config.ts`, `playwright.production.config.ts` — browser E2E targets for dev server, built artifact, and production acceptance checks.
 - `.vercel/` — _(gitignored)_ local Vercel link metadata; do not commit.
 - `README.md` — user-facing project summary (stack, quickstart, deploy flow); keep in sync when the project layout changes.
-- `CHANGELOG.md` — reader-facing release notes (output of the `changelog-generator` skill); append a new dated section per release rather than rewriting prior entries.
+- `CHANGELOG.md` — reader-facing release notes (output of the `changelog-generator` skill); prepend a new dated section per release rather than rewriting prior entries.
 - `.husky/` — pre-commit hook installed automatically by `prepare` on `bun install`.
 
 ## Conductor workspace layout
