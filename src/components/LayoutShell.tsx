@@ -15,7 +15,9 @@ export function LayoutShell({ children }: { children: ReactNode }) {
       </div>
       <div id="top" className="relative flex w-full flex-col">
         <Header />
-        <main className="flex-auto">{children}</main>
+        <main tabIndex={-1} className="flex-auto focus:outline-none">
+          {children}
+        </main>
         <Footer />
       </div>
     </>
