@@ -121,8 +121,16 @@ test("mobile menu opens and navigates", async ({ page }) => {
   const menu = page.getByRole("navigation");
   await expect(page.getByRole("heading", { name: "Navigation" })).toBeVisible();
 
-  await menu.getByRole("link", { name: "About" }).click();
+  const about = menu.getByRole("link", { name: "About" });
+  await about.focus();
+  await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/about$/);
+  const main = page.locator("main");
+  await expect(main).toBeFocused();
+  await expect(main).toHaveAttribute("tabindex", "-1");
+  expect(await main.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe(
+    "none",
+  );
 });
 
 test("mobile menu moves focus in, traps tab, and restores it", async ({
@@ -212,8 +220,86 @@ test("mobile menu closes when the viewport crosses md", async ({ page }) => {
   const desktopAbout = page
     .locator("header")
     .getByRole("link", { name: "About" });
-  await desktopAbout.focus();
   await expect(desktopAbout).toBeFocused();
+});
+
+test("same-page hash smooth scrolls and clears the header once", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/uses");
+
+  await page.evaluate(() => {
+    const ys: number[] = [];
+    (window as unknown as { __ys: number[] }).__ys = ys;
+    let seenMove = false;
+    let stable = 0;
+    let last = window.scrollY;
+    const step = () => {
+      const y = window.scrollY;
+      if (Math.abs(y - last) > 1) seenMove = true;
+      if (seenMove) ys.push(y);
+      stable = Math.abs(y - last) < 1 ? stable + 1 : 0;
+      last = y;
+      if (!seenMove || stable < 12) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+
+  const link = page
+    .getByRole("navigation", { name: "Uses categories" })
+    .getByRole("link", { name: "Skills & plugins" });
+  const id = ((await link.getAttribute("href")) ?? "").slice(1);
+  await link.click();
+  await expect(page).toHaveURL(new RegExp(`#${id}$`));
+
+  const section = page.locator(`#${id}`);
+  await expect
+    .poll(() => section.evaluate((el) => el.getBoundingClientRect().top))
+    .toBeLessThan(112);
+  const top = await section.evaluate((el) => el.getBoundingClientRect().top);
+  expect(top).toBeGreaterThanOrEqual(64);
+  expect(top).toBeLessThan(112);
+
+  const samples = await page.evaluate(
+    () => (window as unknown as { __ys: number[] }).__ys,
+  );
+  const steps = samples.filter(
+    (y, i) => i > 0 && Math.abs(y - (samples[i - 1] ?? y)) > 1,
+  );
+  expect(steps.length).toBeGreaterThan(3);
+
+  await page.getByRole("link", { name: "Back to top" }).click();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(8);
+});
+
+test("cross-route hash lands on the uses section", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/about");
+  await page.evaluate(() => {
+    (window as unknown as { __spa: number }).__spa = 1;
+  });
+  const id = "skills-plugins";
+  await page.evaluate((hash) => {
+    window.history.pushState(window.history.state, "", `/uses#${hash}`);
+    window.dispatchEvent(
+      new PopStateEvent("popstate", { state: window.history.state }),
+    );
+  }, id);
+
+  await expect(page).toHaveURL(new RegExp(`/uses#${id}$`));
+  expect(
+    await page.evaluate(() => (window as unknown as { __spa?: number }).__spa),
+  ).toBe(1);
+  const section = page.locator(`#${id}`);
+  await expect(section).toBeVisible();
+  await expect
+    .poll(() => section.evaluate((el) => el.getBoundingClientRect().top))
+    .toBeLessThan(112);
+  const top = await section.evaluate((el) => el.getBoundingClientRect().top);
+  expect(top).toBeGreaterThanOrEqual(64);
+  expect(top).toBeLessThan(112);
 });
 
 test("route changes reset scroll to the top", async ({ page }) => {

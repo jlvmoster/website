@@ -1,5 +1,4 @@
 import { type ReactNode, useId } from "react";
-import { clsx } from "../lib/clsx";
 
 type SectionProps = {
   title: string;
@@ -13,10 +12,7 @@ export function Section({ title, id, children }: SectionProps) {
     <section
       id={id}
       aria-labelledby={headingId}
-      className={clsx(
-        "md:border-l md:border-zinc-100 md:pl-6 md:dark:border-zinc-700/40",
-        id && "scroll-mt-24",
-      )}
+      className="md:border-l md:border-zinc-100 md:pl-6 md:dark:border-zinc-700/40"
     >
       <div className="grid max-w-3xl grid-cols-1 items-baseline gap-y-8 md:grid-cols-4">
         <h2
