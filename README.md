@@ -64,7 +64,7 @@ src/
                           # Avatar, ThemeToggle, MobileNavigation, ArticleLayout, NeighborNav (shared by the article and project pages), SocialLink, DocumentMeta, icons
   components/home/        # Resume, ArticleCard
   content/articles/       # index.ts (loader + types) + <slug>.tsx (typed TS modules; no MDX)
-  content/                # projects.ts (list + case studies), uses.ts, resume.ts, nav.ts
+  content/                # adjacent.ts, projects.ts (list + case studies), uses.ts, resume.ts, nav.ts
   lib/                    # clsx.ts, formatDate.ts, useTheme.ts, siteMeta.ts,
                           # careerYears.ts, atlantaTime.ts, copyEmail.ts, slugify.ts
   styles/globals.css      # Tailwind v4 + @plugin typography + zinc/red tokens + class-based dark
