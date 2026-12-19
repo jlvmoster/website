@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { metaForPathname } from "../../src/lib/siteMeta";
+import { expectLowercaseCanonicalRedirects } from "./canonical-redirects";
 import { expectMobileMenuAboveAvatar } from "./mobile-menu-stack";
+import { expectThemeColorFollowsTheme } from "./theme-color";
 
 test("built artifact serves the SPA shell", async ({ page }) => {
   const response = await page.goto("/");
@@ -56,6 +58,13 @@ test("built artifact applies Tailwind utility classes", async ({ page }) => {
     .getByRole("link", { name: "Follow on GitHub" })
     .evaluate((el) => parseFloat(getComputedStyle(el).paddingTop));
   expect(ghLinkPadding).toBeGreaterThan(0);
+});
+
+test("theme-color meta follows the saved theme instead of the OS scheme", async ({
+  browser,
+  baseURL,
+}) => {
+  await expectThemeColorFollowsTheme(browser, baseURL);
 });
 
 test("built artifact applies dark mode via prefers-color-scheme", async ({
@@ -573,4 +582,10 @@ test("built artifact serves /cv.pdf as a PDF", async ({ request }) => {
   expect(response.status()).toBe(200);
   expect(response.headers()["content-type"]).toContain("application/pdf");
   expect((await response.body()).byteLength).toBeGreaterThan(1000);
+});
+
+test("mixed-case canonical routes 308 to the lowercase slashless URL", async ({
+  request,
+}) => {
+  await expectLowercaseCanonicalRedirects(request);
 });

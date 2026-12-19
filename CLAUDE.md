@@ -74,6 +74,7 @@ Current state: v2 redesign complete. Multi-page React 19 SPA via `react-router-d
 - `src/lib/careerYears.ts` — experience phrase counted from 2019 (`careerExperiencePhrase()`), used by the About page and the About description.
 - `src/lib/atlantaTime.ts` — Atlanta clock label for the footer (`formatAtlantaClock()`).
 - `src/lib/copyEmail.ts` — copies an address, or falls back when the clipboard is unavailable (`copyEmailAddress()`).
+- `src/lib/canonicalPath.ts` — lowercase 308 Location for mixed-case canonical routes; shared by `middleware.ts` and `scripts/preview.ts`.
 - `public/og-1.png` — default social preview image. Shells and client navigations point `og:image` and `twitter:image` at `/og-1.png`.
 - `src/styles/globals.css` — Tailwind v4 + `@plugin "@tailwindcss/typography";` + `@custom-variant dark` (class strategy) + zinc/red token block + `@theme` mapping.
 - `src/index.html` — bundler entry; holds the `<!-- site-meta -->` comment, the meta insertion point, which must stay. The inline anti-flicker `<script>` in `<head>` runs synchronously before React mounts.
@@ -82,6 +83,7 @@ Current state: v2 redesign complete. Multi-page React 19 SPA via `react-router-d
 - `.github/CODEOWNERS` — requires `@jlvmoster` review on every PR.
 - `.github/dependabot.yml` — weekly grouped Bun-ecosystem updates (open-PR limit 5); source of `Bump …` PRs like #3. PR #85 made Dependabot version-update PRs target qa, and security PRs open on master and get retargeted to qa.
 - `.github/workflows/ci.yml` — single `check` job on PRs + pushes, no deploy job.
+- `middleware.ts` — Routing Middleware that 308s mixed-case canonical routes (`/About`, `/Articles/hello-world`) to the lowercase slashless URL. `vercel.json` redirects stay case-sensitive and cannot lowercase a captured slug.
 - `vercel.json` — Vercel static config (build, output `dist/`, four literal rewrites, security headers).
 - `playwright.config.ts`, `playwright.built.config.ts`, `playwright.production.config.ts` — browser E2E targets for dev server, built artifact, and production acceptance checks.
 - `.vercel/` — _(gitignored)_ local Vercel link metadata; do not commit.
