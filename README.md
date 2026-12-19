@@ -25,17 +25,17 @@ bun run dev              # http://localhost:3000 with HMR
 
 ## Scripts
 
-| Command                       | What it does                                                                                                                                                                                                                                                          |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bun run dev`                 | Local dev server with HMR (`scripts/dev.ts` → `Bun.serve`).                                                                                                                                                                                                           |
-| `bun run build`               | Bundles `src/index.html` to `dist/` and copies `public/` over (`scripts/build.ts`), including `404.html` and `article-404.html`.                                                                                                                                      |
-| `bun run preview`             | Serves built `dist/` locally (`scripts/preview.ts`): `/index.html` redirects, four literal rewrites (`/about`, `/articles`, `/projects`, and `/uses` to `index.html`), per-slug article and project HTML, article-not-found 404s, and `404.html` for everything else. |
-| `bun run check`               | `biome check && tsc --noEmit`.                                                                                                                                                                                                                                        |
-| `bun test`                    | Unit / integration tests.                                                                                                                                                                                                                                             |
-| `bun run test:e2e`            | Browser E2E against the Bun dev server.                                                                                                                                                                                                                               |
-| `bun run test:e2e:built`      | Browser E2E against a freshly built `dist/` served by `bun run preview`.                                                                                                                                                                                              |
-| `bun run test:e2e:production` | Browser E2E against `PRODUCTION_URL` or `https://moster.dev`. Set `VERCEL_SHARE_URL` to a Vercel share link to run against an SSO-protected preview.                                                                                                                  |
-| `bun run setup:browsers`      | `playwright install chromium`.                                                                                                                                                                                                                                        |
+| Command                       | What it does                                                                                                                                                                                                                                                                                                                                               |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bun run dev`                 | Local dev server with HMR (`scripts/dev.ts` → `Bun.serve`).                                                                                                                                                                                                                                                                                                |
+| `bun run build`               | Bundles `src/index.html` to `dist/` and copies `public/` over (`scripts/build.ts`), including `404.html` and `article-404.html`.                                                                                                                                                                                                                           |
+| `bun run preview`             | Serves built `dist/` locally (`scripts/preview.ts`): trailing-slash 308s, mixed-case canonical routes 308 to the lowercase slashless URL, `/index.html` redirects, four literal rewrites (`/about`, `/articles`, `/projects`, and `/uses` to `index.html`), per-slug article and project HTML, article-not-found 404s, and `404.html` for everything else. |
+| `bun run check`               | `biome check && tsc --noEmit`.                                                                                                                                                                                                                                                                                                                             |
+| `bun test`                    | Unit / integration tests.                                                                                                                                                                                                                                                                                                                                  |
+| `bun run test:e2e`            | Browser E2E against the Bun dev server.                                                                                                                                                                                                                                                                                                                    |
+| `bun run test:e2e:built`      | Browser E2E against a freshly built `dist/` served by `bun run preview`.                                                                                                                                                                                                                                                                                   |
+| `bun run test:e2e:production` | Browser E2E against `PRODUCTION_URL` or `https://moster.dev`. Set `VERCEL_SHARE_URL` to a Vercel share link to run against an SSO-protected preview.                                                                                                                                                                                                       |
+| `bun run setup:browsers`      | `playwright install chromium`.                                                                                                                                                                                                                                                                                                                             |
 
 ## Routes
 
@@ -50,7 +50,7 @@ bun run dev              # http://localhost:3000 with HMR
 | `/uses`           | Section-based list of hardware, AI tools (including the LLM Wiki Harness), skills & plugins, and the Barista's counter.                                           |
 | `*`               | Minimal NotFoundPage.                                                                                                                                             |
 
-Hard-refresh on a known route returns 200 from Vercel. `/`, `/about`, `/articles`, `/projects`, `/uses`, a known `/articles/<slug>`, and a known `/projects/<slug>` are files under `dist/`. `vercel.json` redirects `/index.html` and `*/index.html` to the slashless URL, and rewrites are a fallback when no file matches. An unknown article slug returns HTTP 404 with the article-not-found shell. Any other unknown path, including an unknown project slug, returns HTTP 404 with the site 404 shell. An unknown article slug still renders the article-not-found page. An unknown project slug renders NotFoundPage.
+Hard-refresh on a known route returns 200 from Vercel. `/`, `/about`, `/articles`, `/projects`, `/uses`, a known `/articles/<slug>`, and a known `/projects/<slug>` are files under `dist/`. `vercel.json` redirects `/index.html` and `*/index.html` to the slashless URL, and rewrites are a fallback when no file matches. Mixed-case canonical routes such as `/About` or `/Articles/hello-world` 308 to the lowercase slashless URL. An unknown article slug returns HTTP 404 with the article-not-found shell. Any other unknown path, including an unknown project slug, returns HTTP 404 with the site 404 shell. An unknown article slug still renders the article-not-found page. An unknown project slug renders NotFoundPage.
 
 ## Project layout
 
@@ -66,12 +66,14 @@ src/
   content/articles/       # index.ts (loader + types) + <slug>.tsx (typed TS modules; no MDX)
   content/                # adjacent.ts, projects.ts (list + case studies), uses.ts, resume.ts, nav.ts
   lib/                    # clsx.ts, formatDate.ts, useTheme.ts, siteMeta.ts,
-                          # careerYears.ts, atlantaTime.ts, copyEmail.ts, slugify.ts
+                          # careerYears.ts, atlantaTime.ts, copyEmail.ts, slugify.ts,
+                          # canonicalPath.ts
   styles/globals.css      # Tailwind v4 + @plugin typography + zinc/red tokens + class-based dark
 scripts/
   dev.ts                  # Bun.serve dev loop with HMR + SPA fallback; stamps meta per route (unknown paths stay 200)
   build.ts                # Bun.build + public/ copy + dist/404.html + per-slug shells
-  preview.ts              # Bun.serve of dist/: known routes 200, other paths 404
+  preview.ts              # Bun.serve of dist/: known routes 200, mixed-case canonical routes 308, other paths 404
+middleware.ts             # Routing Middleware: mixed-case canonical routes 308 to lowercase
 tests/
   smoke.test.ts           # bun test — renders App in MemoryRouter, asserts hero copy + socials
   csp.test.ts             # bun test — vercel.json script-src hash matches the inline theme script
@@ -81,6 +83,8 @@ tests/
   e2e/built.e2e.ts        # Playwright against bun run preview
   e2e/production.e2e.ts   # Playwright against moster.dev / PRODUCTION_URL
   e2e/mobile-menu-stack.ts    # shared Playwright helper for mobile-menu stacking
+  e2e/theme-color.ts          # shared Playwright helper for theme-color meta
+  e2e/canonical-redirects.ts  # shared Playwright helper for mixed-case 308s
   e2e/vercel-share.setup.ts   # Playwright globalSetup for VERCEL_SHARE_URL
 public/
   favicon.ico, robots.txt

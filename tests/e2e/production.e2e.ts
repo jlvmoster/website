@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { expectLowercaseCanonicalRedirects } from "./canonical-redirects";
 import { expectMobileMenuAboveAvatar } from "./mobile-menu-stack";
+import { expectThemeColorFollowsTheme } from "./theme-color";
 
 test("production serves the SPA shell over HTTPS", async ({ page }) => {
   const response = await page.goto("/");
@@ -71,6 +73,13 @@ test("production applies Tailwind utility classes", async ({ page }) => {
     .getByRole("link", { name: "Follow on GitHub" })
     .evaluate((el) => parseFloat(getComputedStyle(el).paddingTop));
   expect(ghLinkPadding).toBeGreaterThan(0);
+});
+
+test("theme-color meta follows the saved theme instead of the OS scheme", async ({
+  browser,
+  baseURL,
+}) => {
+  await expectThemeColorFollowsTheme(browser, baseURL);
 });
 
 test("production applies dark mode via prefers-color-scheme", async ({
@@ -223,4 +232,10 @@ test("production returns 200 for known routes and 404 for unknown paths", async 
   expect(
     new URL(aboutIndex.headers().location ?? "", "http://127.0.0.1").pathname,
   ).toBe("/about");
+});
+
+test("mixed-case canonical routes 308 to the lowercase slashless URL", async ({
+  request,
+}) => {
+  await expectLowercaseCanonicalRedirects(request);
 });
