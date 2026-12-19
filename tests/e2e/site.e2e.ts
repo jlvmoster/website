@@ -387,7 +387,10 @@ test("project card opens its case study without a full document reload", async (
   expect(spa).toBe(1);
   await expect(
     page.getByRole("navigation", { name: "More projects" }),
-  ).toHaveCount(0);
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "LLM Wiki Harness" }),
+  ).toBeVisible();
 
   await page.getByRole("link", { name: "Back to projects" }).click();
   await expect(page).toHaveURL(/\/projects$/);
@@ -734,6 +737,12 @@ test("each route sets its own document title and description", async ({
       description: /Why I built moster\.dev/,
     },
     {
+      path: "/articles/building-a-trustworthy-llm-wiki",
+      title:
+        /^Building a trustworthy LLM Wiki: layers, roles, and human-gated learnings — Jalo Moster$/,
+      description: /How I keep agent-written notes auditable/,
+    },
+    {
       path: "/projects",
       title: /^Projects — Jalo Moster$/,
       description: /Things I've built/,
@@ -742,6 +751,11 @@ test("each route sets its own document title and description", async ({
       path: "/projects/moster-dev",
       title: /^moster\.dev — Jalo Moster$/,
       description: /agentic development/,
+    },
+    {
+      path: "/projects/llm-wiki-harness",
+      title: /^LLM Wiki Harness — Jalo Moster$/,
+      description: /each layer has one owner/,
     },
     {
       path: "/uses",

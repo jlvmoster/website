@@ -111,6 +111,41 @@ test("article detail renders dek, datetime, reading time, and the newer article"
   expect(html).toContain('href="/articles/how-i-built-moster-dev"');
 });
 
+test("UsesPage lists the LLM Wiki Harness mention under AI tools", () => {
+  const html = renderToStaticMarkup(
+    createElement(
+      MemoryRouter,
+      { initialEntries: ["/uses"] },
+      createElement(App),
+    ),
+  );
+
+  expect(html).toContain('href="/projects/llm-wiki-harness"');
+  expect(html).toContain("LLM Wiki Harness");
+  expect(html).toContain("Obsidian Headless");
+  expect(html).toContain("qmd hybrid search");
+  expect(html).toContain("git bundle");
+});
+
+test("LLM Wiki article renders its title, dek, and reading time", () => {
+  const html = renderToStaticMarkup(
+    createElement(
+      MemoryRouter,
+      { initialEntries: ["/articles/building-a-trustworthy-llm-wiki"] },
+      createElement(App),
+    ),
+  );
+
+  expect(html).not.toContain("<title");
+  expect(html).toContain(
+    "How I keep agent-written notes auditable: four vault layers, separate roles, local search, and a human gate before anything learned from a session is kept.",
+  );
+  expect(html).toContain("12 min read");
+  expect(html).toMatch(/<time[^>]*dateTime="2026-12-19"/);
+  expect(html).toContain("Four-layer vault isolation");
+  expect(html).toContain("41 of 57 facts");
+});
+
 test("how-i-built article renders its title, dek, and reading time", () => {
   const html = renderToStaticMarkup(
     createElement(
