@@ -74,9 +74,14 @@ scripts/
   preview.ts              # Bun.serve of dist/: known routes 200, other paths 404
 tests/
   smoke.test.ts           # bun test — renders App in MemoryRouter, asserts hero copy + socials
+  csp.test.ts             # bun test — vercel.json script-src hash matches the inline theme script
+  nav.test.ts             # bun test — nav underline and current-page state
+  vercel-rewrites.test.ts # bun test — vercel.json rewrites only the registered client routes
   e2e/site.e2e.ts         # Playwright against bun run dev
   e2e/built.e2e.ts        # Playwright against bun run preview
   e2e/production.e2e.ts   # Playwright against moster.dev / PRODUCTION_URL
+  e2e/mobile-menu-stack.ts    # shared Playwright helper for mobile-menu stacking
+  e2e/vercel-share.setup.ts   # Playwright globalSetup for VERCEL_SHARE_URL
 public/
   favicon.ico, robots.txt
   cv.pdf                  # referenced by Resume's "Download CV" button
@@ -98,7 +103,7 @@ Design tokens are exposed as CSS variables in `src/styles/globals.css`: `--bg`, 
 - **Unit:** `bun test` — specs colocated with source or under `tests/`. The smoke spec renders `<App />` inside `<MemoryRouter initialEntries={["/"]}>` and asserts the verbatim hero substring + four URLs, including the mailto.
 - **Dev E2E:** `bun run test:e2e` against `bun run dev`. Coverage: every route loads, hero copy renders verbatim on `/`, theme toggle cycles + persists. The dev server is not Vercel, so unknown paths there stay HTTP 200.
 - **Built E2E:** `bun run test:e2e:built` builds `dist/`, serves it through `bun run preview`, and checks known routes return 200, a known article or project slug returns 200, an unknown article slug returns 404, an unknown project slug returns 404 and renders the not-found page, and another unknown path returns 404 and renders the not-found page. `scripts/preview.ts` applies the `vercel.json` rewrites, directory indexes, and the 404 status; it does not send the security headers. To run the same suite against a deployment that applies `vercel.json` itself: `E2E_BASE_URL=https://<host> bun run test:e2e:built`. A `*.vercel.app` preview sits behind Deployment Protection and redirects to login until a bypass is configured.
-- **Production E2E:** `bun run test:e2e:production` runs the same acceptance checks against `PRODUCTION_URL` or `https://moster.dev`, plus the `vercel.json` security headers — `scripts/preview.ts` does not serve those, so this is the only place they're verified. Deployment Protection sends `*.vercel.app` preview URLs to a login page. Set `VERCEL_SHARE_URL` to a share link (`https://<host>/?_vercel_share=<token>`) and Playwright opens it once, saves the `_vercel_jwt` cookie under gitignored `playwright/.auth/`, and reuses that state for the suite. The token is not logged. Leave the variable unset and the command behaves as before.
+- **Production E2E:** `bun run test:e2e:production` runs live-site acceptance checks against `PRODUCTION_URL` or `https://moster.dev` (HTTPS shell, known routes, article and project slugs, hero copy, socials, and the mobile menu), plus the `vercel.json` security headers — `scripts/preview.ts` does not serve those, so this is the only place they're verified. Deployment Protection sends `*.vercel.app` preview URLs to a login page. Set `VERCEL_SHARE_URL` to a share link (`https://<host>/?_vercel_share=<token>`) and Playwright opens it once, saves the `_vercel_jwt` cookie under gitignored `playwright/.auth/`, and reuses that state for the suite. The token is not logged. Leave the variable unset and the command behaves as before.
 - A fresh machine can recreate the full test environment with `bun install && bun run setup:browsers`.
 
 ## Deployment

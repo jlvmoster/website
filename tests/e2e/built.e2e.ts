@@ -274,6 +274,7 @@ test("served HTML lists every route in the sitemap and stamps social meta", asyn
     "/about",
     "/articles",
     "/articles/hello-world",
+    "/articles/how-i-built-moster-dev",
     "/projects",
     "/projects/moster-dev",
     "/uses",
