@@ -237,6 +237,7 @@ export function sitemapXml(pages: PageMeta[] = indexablePages()): string {
 function shellMarkup(meta: PageMeta): string {
   const tags = [
     `<meta name="description" content="${escapeAttr(meta.description)}" />`,
+    `<link rel="icon" href="/favicon.ico" />`,
   ];
   if (!meta.omitUrl) {
     tags.push(
@@ -257,7 +258,8 @@ export function stampDocument(html: string, meta: PageMeta): string {
       "",
     )
     .replace(/\s*<meta\b[^>]*\bname=["']description["'][^>]*>/gi, "")
-    .replace(/\s*<link\b[^>]*\brel=["']canonical["'][^>]*>/gi, "");
+    .replace(/\s*<link\b[^>]*\brel=["']canonical["'][^>]*>/gi, "")
+    .replace(/\s*<link\b[^>]*\brel=["']icon["'][^>]*>/gi, "");
   if (next.includes("<!-- site-meta -->")) {
     return next.replace(
       "<!-- site-meta -->",
