@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import { getAdjacent } from "../adjacent";
+import * as buildingATrustworthyLlmWiki from "./building-a-trustworthy-llm-wiki";
 import * as helloWorld from "./hello-world";
 import * as howIBuiltMosterDev from "./how-i-built-moster-dev";
 
@@ -19,6 +20,7 @@ const modules: Record<
   string,
   { meta: ArticleMeta; default: ComponentType; readingMinutes: number }
 > = {
+  "building-a-trustworthy-llm-wiki": buildingATrustworthyLlmWiki,
   "hello-world": helloWorld,
   "how-i-built-moster-dev": howIBuiltMosterDev,
 };

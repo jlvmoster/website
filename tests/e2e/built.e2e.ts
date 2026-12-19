@@ -89,8 +89,10 @@ test("known routes return 200 and unknown paths return the not-found page at 404
     "/articles",
     "/articles/hello-world",
     "/articles/how-i-built-moster-dev",
+    "/articles/building-a-trustworthy-llm-wiki",
     "/projects",
     "/projects/moster-dev",
+    "/projects/llm-wiki-harness",
     "/uses",
   ];
   for (const path of known) {
@@ -141,7 +143,13 @@ test("unknown project slugs return 404 and a known slug returns 200", async ({
   ).toBeVisible();
   await expect(
     page.getByRole("navigation", { name: "More projects" }),
-  ).toHaveCount(0);
+  ).toBeVisible();
+
+  const harness = await page.goto("/projects/llm-wiki-harness");
+  expect(harness?.status()).toBe(200);
+  await expect(
+    page.getByRole("heading", { name: "LLM Wiki Harness", level: 1 }),
+  ).toBeVisible();
 
   const removed = await page.goto("/projects/todo");
   expect(removed?.status()).toBe(404);
@@ -171,6 +179,18 @@ test("unknown article slugs return 404 and a known slug returns 200", async ({
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "The bot team" }),
+  ).toBeVisible();
+
+  const wiki = await page.goto("/articles/building-a-trustworthy-llm-wiki");
+  expect(wiki?.status()).toBe(200);
+  await expect(
+    page.getByRole("heading", {
+      name: "Building a trustworthy LLM Wiki: layers, roles, and human-gated learnings",
+      level: 1,
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Four-layer vault isolation" }),
   ).toBeVisible();
 
   const slashed = await page.request.get(`/articles/${slug}/`, {
@@ -268,7 +288,9 @@ test("built pages have one title in the shell and after hydration", async ({
     "/",
     "/about",
     "/articles/how-i-built-moster-dev",
+    "/articles/building-a-trustworthy-llm-wiki",
     "/projects/moster-dev",
+    "/projects/llm-wiki-harness",
     "/no-such-page",
   ];
 
@@ -342,8 +364,10 @@ test("served HTML lists every route in the sitemap and stamps social meta", asyn
     "/articles",
     "/articles/hello-world",
     "/articles/how-i-built-moster-dev",
+    "/articles/building-a-trustworthy-llm-wiki",
     "/projects",
     "/projects/moster-dev",
+    "/projects/llm-wiki-harness",
     "/uses",
   ];
   for (const path of paths) {
@@ -407,9 +431,14 @@ test("served HTML lists every route in the sitemap and stamps social meta", asyn
     ["/projects/index.html", "/projects"],
     ["/uses/index.html", "/uses"],
     ["/projects/moster-dev/index.html", "/projects/moster-dev"],
+    ["/projects/llm-wiki-harness/index.html", "/projects/llm-wiki-harness"],
     [
       "/articles/how-i-built-moster-dev/index.html",
       "/articles/how-i-built-moster-dev",
+    ],
+    [
+      "/articles/building-a-trustworthy-llm-wiki/index.html",
+      "/articles/building-a-trustworthy-llm-wiki",
     ],
   ] as const;
   for (const [from, to] of indexHtmlPaths) {

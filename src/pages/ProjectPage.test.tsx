@@ -16,11 +16,12 @@ test("project cards link to the case study", () => {
   const html = render("/projects");
 
   expect(html).toContain('href="/projects/moster-dev"');
+  expect(html).toContain('href="/projects/llm-wiki-harness"');
   expect(html).not.toContain('href="/projects/todo"');
   expect(html).not.toContain('href="https://github.com/jlvmoster/website"');
 });
 
-test("the only case study shows back and hides the neighbor nav", () => {
+test("the moster.dev case study shows back and the later neighbor", () => {
   const html = render("/projects/moster-dev");
 
   expect(html).not.toContain("<title");
@@ -32,12 +33,27 @@ test("the only case study shows back and hides the neighbor nav", () => {
   expect(html).toContain('rel="noopener noreferrer"');
   expect(html).toContain("Back to projects");
   expect(html).toContain('href="/projects"');
-  expect(html).not.toContain('aria-label="More projects"');
-  expect(html).not.toContain("More projects");
-  expect(html).not.toContain("Read project");
+  expect(html).toContain("More projects");
+  expect(html).toContain("Read project");
+  expect(html).toContain(">Previous<");
   expect(html).not.toContain(">Next<");
-  expect(html).not.toContain(">Previous<");
+  expect(html).toContain('href="/projects/llm-wiki-harness"');
   expect(html).toContain('href="https://github.com/jlvmoster/website"');
+});
+
+test("the LLM Wiki Harness case study shows the earlier neighbor", () => {
+  const html = render("/projects/llm-wiki-harness");
+
+  expect(html).not.toContain("<title");
+  expect(html).toContain("each layer has one owner");
+  expect(html).toContain("Back to projects");
+  expect(html).toContain("More projects");
+  expect(html).toContain(">Next<");
+  expect(html).not.toContain(">Previous<");
+  expect(html).toContain('href="/projects/moster-dev"');
+  expect(html).toContain(
+    'href="https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f"',
+  );
 });
 
 function stub(slug: string, name: string): Project {
