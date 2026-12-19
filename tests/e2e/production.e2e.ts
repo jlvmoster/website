@@ -168,6 +168,7 @@ test("production returns 200 for known routes and 404 for unknown paths", async 
     "/about",
     "/articles",
     "/articles/hello-world",
+    "/articles/how-i-built-moster-dev",
     "/projects",
     "/projects/moster-dev",
     "/uses",

@@ -21,7 +21,3 @@ export function formatAtlantaClock(date: Date): string {
   ).padStart(2, "0");
   return `${hour}:${minute} ET`;
 }
-
-export function formatAtlantaTime(date: Date): string {
-  return `${ATLANTA_PREFIX}${formatAtlantaClock(date)}`;
-}
