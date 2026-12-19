@@ -257,7 +257,11 @@ export function stampDocument(html: string, meta: PageMeta): string {
       "",
     )
     .replace(/\s*<meta\b[^>]*\bname=["']description["'][^>]*>/gi, "")
-    .replace(/\s*<link\b[^>]*\brel=["']canonical["'][^>]*>/gi, "");
+    .replace(/\s*<link\b[^>]*\brel=["']canonical["'][^>]*>/gi, "")
+    .replace(
+      /<link\b[^>]*\brel=["']icon["'][^>]*>/i,
+      '<link rel="icon" href="/favicon.ico" />',
+    );
   if (next.includes("<!-- site-meta -->")) {
     return next.replace(
       "<!-- site-meta -->",
