@@ -73,6 +73,14 @@ export const articleNotFound = {
   description: "That article does not exist (yet).",
 } as const;
 
+export const articleNotFoundShell = {
+  path: "/",
+  title: articleNotFound.title,
+  description: articleNotFound.description,
+  type: "website",
+  omitUrl: true,
+} as const satisfies PageMeta;
+
 const SLUG_SOURCE = "[a-z0-9]+(?:-[a-z0-9]+)*";
 export const SLUG_PATTERN = new RegExp(`^${SLUG_SOURCE}$`);
 const ARTICLE_PATH = new RegExp(`^/articles/(${SLUG_SOURCE})$`);
@@ -127,11 +135,8 @@ export function metaForPathname(pathname: string): PageMeta {
     const article = getAllArticles().find((entry) => entry.slug === slug);
     if (article) return articlePageMeta(article);
     return {
+      ...articleNotFoundShell,
       path,
-      title: articleNotFound.title,
-      description: articleNotFound.description,
-      type: "website",
-      omitUrl: true,
     };
   }
 

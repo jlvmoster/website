@@ -19,7 +19,7 @@ import { copyEmailAddress } from "../lib/copyEmail";
 const contactEmail = "jalo@moster.dev";
 const emailReply = "I usually reply within two days";
 const contactLabelClass =
-  "block font-mono text-xs font-medium tracking-wide text-zinc-500 uppercase tabular-nums dark:tracking-wider dark:text-zinc-400";
+  "block font-mono text-xs font-medium tracking-wide text-zinc-500 uppercase tabular-nums dark:text-zinc-400";
 
 type ContactItemProps = {
   href: string;

@@ -393,6 +393,71 @@ test("project card opens its case study without a full document reload", async (
   await expect(page).toHaveURL(/\/projects$/);
 });
 
+test("mono labels keep the same tracking and wrap in light and dark", async ({
+  page,
+}) => {
+  async function setTheme(theme: "light" | "dark") {
+    await page.evaluate((next) => {
+      localStorage.setItem("theme", next);
+      document.documentElement.classList.toggle("dark", next === "dark");
+    }, theme);
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/uses");
+  await setTheme("light");
+  const light = await page
+    .getByRole("navigation", { name: "Uses categories" })
+    .evaluate((nav) => {
+      const links = [...nav.querySelectorAll("a")];
+      return {
+        tracking: getComputedStyle(nav).letterSpacing,
+        tops: links.map((link) => Math.round(link.getBoundingClientRect().top)),
+      };
+    });
+  const menuLight = await page
+    .getByRole("button", { name: "Open menu" })
+    .evaluate((button) => ({
+      tracking: getComputedStyle(button).letterSpacing,
+      width: Math.round(button.getBoundingClientRect().width),
+    }));
+  await setTheme("dark");
+  const dark = await page
+    .getByRole("navigation", { name: "Uses categories" })
+    .evaluate((nav) => {
+      const links = [...nav.querySelectorAll("a")];
+      return {
+        tracking: getComputedStyle(nav).letterSpacing,
+        tops: links.map((link) => Math.round(link.getBoundingClientRect().top)),
+      };
+    });
+  const menuDark = await page
+    .getByRole("button", { name: "Open menu" })
+    .evaluate((button) => ({
+      tracking: getComputedStyle(button).letterSpacing,
+      width: Math.round(button.getBoundingClientRect().width),
+    }));
+  expect(dark.tracking).toBe(light.tracking);
+  expect(dark.tops).toEqual(light.tops);
+  expect(menuDark.tracking).toBe(menuLight.tracking);
+  expect(menuDark.width).toBe(menuLight.width);
+});
+
+test("unknown article slug hydrates the article-not-found title", async ({
+  page,
+}) => {
+  await page.goto("/articles/this-slug-does-not-exist");
+  await expect(
+    page.getByRole("heading", { name: "Article not found." }),
+  ).toBeVisible();
+  await expect(page).toHaveTitle("Article not found — Jalo Moster");
+  await expect(page.locator("meta[name='description']")).toHaveAttribute(
+    "content",
+    "That article does not exist (yet).",
+  );
+  await expect(page.locator("link[rel='canonical']")).toHaveCount(0);
+});
+
 test("unknown project slug uses the site not-found page", async ({ page }) => {
   const response = await page.goto("/projects/this-slug-does-not-exist");
   expect(response?.status()).toBe(200);
