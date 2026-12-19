@@ -21,7 +21,8 @@ function ScrollToTop() {
     const pathnameChanged = prevPathname.current !== pathname;
     prevPathname.current = pathname;
     // Same-page hash changes use the browser's smooth scroll.
-    if (!pathnameChanged) return;
+    // Clearing the hash on the same path still scrolls to top.
+    if (!pathnameChanged && hash) return;
 
     const id = hash.startsWith("#") ? hash.slice(1) : "";
     const el = id ? document.getElementById(id) : null;
