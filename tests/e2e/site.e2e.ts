@@ -274,6 +274,26 @@ test("same-page hash smooth scrolls and clears the header once", async ({
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(8);
 });
 
+test("same-page nav link clears the hash and returns to the top", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/uses#skills-plugins");
+  await expect(page).toHaveURL(/\/uses#skills-plugins$/);
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeGreaterThan(200);
+
+  // The header hides after scroll, so the Uses link sits off-screen.
+  await page
+    .locator("header nav")
+    .getByRole("link", { name: "Uses", exact: true })
+    .evaluate((link) => (link as HTMLAnchorElement).click());
+
+  await expect(page).toHaveURL(/\/uses$/);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+});
+
 test("cross-route hash lands on the uses section", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/about");
