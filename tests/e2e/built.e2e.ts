@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { metaForPathname, routeMeta } from "../../src/lib/siteMeta";
+import { metaForPathname } from "../../src/lib/siteMeta";
 import { expectMobileMenuAboveAvatar } from "./mobile-menu-stack";
 
 test("built artifact serves the SPA shell", async ({ page }) => {
@@ -192,6 +192,73 @@ test("unknown article slugs return 404 and a known slug returns 200", async ({
   await expect(
     page.getByRole("heading", { name: "Article not found." }),
   ).toBeVisible();
+  await expect(page).toHaveTitle("Article not found — Jalo Moster");
+  await expect(page.locator("meta[name='description']")).toHaveAttribute(
+    "content",
+    "That article does not exist (yet).",
+  );
+  await expect(page.locator("meta[property='og:title']")).toHaveAttribute(
+    "content",
+    "Article not found — Jalo Moster",
+  );
+  await expect(page.locator("meta[property='og:description']")).toHaveAttribute(
+    "content",
+    "That article does not exist (yet).",
+  );
+  await expect(page.locator("meta[name='twitter:title']")).toHaveAttribute(
+    "content",
+    "Article not found — Jalo Moster",
+  );
+  await expect(
+    page.locator("meta[name='twitter:description']"),
+  ).toHaveAttribute("content", "That article does not exist (yet).");
+  await expect(page.locator("meta[property='og:url']")).toHaveCount(0);
+  await expect(page.locator("meta[name='twitter:url']")).toHaveCount(0);
+  await expect(page.locator("link[rel='canonical']")).toHaveCount(0);
+});
+
+test("unknown article slug raw HTML already carries the article-not-found shell", async ({
+  request,
+}) => {
+  const raw = await request.get("/articles/this-slug-does-not-exist");
+  expect(raw.status()).toBe(404);
+  const html = await raw.text();
+  expect(html).toContain("<title>Article not found — Jalo Moster</title>");
+  expect(html).toContain(
+    '<meta name="description" content="That article does not exist (yet)." />',
+  );
+  expect(html).toContain(
+    'property="og:title" content="Article not found — Jalo Moster"',
+  );
+  expect(html).toContain(
+    'property="og:description" content="That article does not exist (yet)."',
+  );
+  expect(html).toContain(
+    'name="twitter:title" content="Article not found — Jalo Moster"',
+  );
+  expect(html).toContain(
+    'name="twitter:description" content="That article does not exist (yet)."',
+  );
+  expect(html).not.toContain('property="og:url"');
+  expect(html).not.toContain('name="twitter:url"');
+  expect(html).not.toContain('rel="canonical"');
+
+  const known = await request.get("/articles/how-i-built-moster-dev");
+  expect(known.status()).toBe(200);
+  expect(await known.text()).toContain(
+    "<title>How I built moster.dev — Jalo Moster</title>",
+  );
+
+  const articles = await request.get("/articles");
+  expect(articles.status()).toBe(200);
+
+  const other = await request.get("/does-not-exist");
+  expect(other.status()).toBe(404);
+  const otherHtml = await other.text();
+  expect(otherHtml).toContain("<title>Not found — Jalo Moster</title>");
+  expect(otherHtml).toContain(
+    '<meta name="description" content="That page doesn\'t exist." />',
+  );
 });
 
 test("built pages have one title in the shell and after hydration", async ({
@@ -333,13 +400,27 @@ test("served HTML lists every route in the sitemap and stamps social meta", asyn
     expect(canonical?.[0]).not.toContain("index.html");
   }
 
-  const aboutIndex = await request.get("/about/index.html");
-  expect(aboutIndex.status()).toBe(200);
-  const aboutIndexHtml = await aboutIndex.text();
-  expect(aboutIndexHtml).toContain(routeMeta.about.description);
-  expect(aboutIndexHtml.match(/<link\b[^>]*\brel="canonical"[^>]*>/g)).toEqual([
-    '<link rel="canonical" href="https://moster.dev/about" />',
-  ]);
+  const indexHtmlPaths = [
+    ["/index.html", "/"],
+    ["/about/index.html", "/about"],
+    ["/articles/index.html", "/articles"],
+    ["/projects/index.html", "/projects"],
+    ["/uses/index.html", "/uses"],
+    ["/projects/moster-dev/index.html", "/projects/moster-dev"],
+    [
+      "/articles/how-i-built-moster-dev/index.html",
+      "/articles/how-i-built-moster-dev",
+    ],
+  ] as const;
+  for (const [from, to] of indexHtmlPaths) {
+    const redirect = await request.get(from, { maxRedirects: 0 });
+    expect(redirect.status()).toBe(308);
+    expect(
+      new URL(redirect.headers().location ?? "", "http://127.0.0.1").pathname,
+    ).toBe(to);
+    const followed = await request.get(from);
+    expect(followed.status()).toBe(200);
+  }
 
   const notFound = await request.get("/some-unknown-path");
   expect(notFound.status()).toBe(404);
@@ -381,6 +462,81 @@ test("client navigation updates og:title without a new document", async ({
     () => (window as unknown as { __navMarker?: string }).__navMarker,
   );
   expect(marker).toBe("kept");
+});
+
+test("mono labels keep the same tracking and wrap in light and dark", async ({
+  page,
+}) => {
+  async function setTheme(theme: "light" | "dark") {
+    await page.evaluate((next) => {
+      localStorage.setItem("theme", next);
+      document.documentElement.classList.toggle("dark", next === "dark");
+    }, theme);
+  }
+
+  async function usesNavLayout() {
+    return page
+      .getByRole("navigation", { name: "Uses categories" })
+      .evaluate((nav) => {
+        const links = [...nav.querySelectorAll("a")];
+        return {
+          tracking: getComputedStyle(nav).letterSpacing,
+          tops: links.map((link) =>
+            Math.round(link.getBoundingClientRect().top),
+          ),
+          widths: links.map((link) =>
+            Math.round(link.getBoundingClientRect().width),
+          ),
+        };
+      });
+  }
+
+  async function menuChip() {
+    return page
+      .getByRole("button", { name: "Open menu" })
+      .evaluate((button) => {
+        const box = button.getBoundingClientRect();
+        return {
+          tracking: getComputedStyle(button).letterSpacing,
+          width: Math.round(box.width),
+          height: Math.round(box.height),
+        };
+      });
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/uses");
+  await setTheme("light");
+  const usesLight = await usesNavLayout();
+  const menuLight = await menuChip();
+  await setTheme("dark");
+  const usesDark = await usesNavLayout();
+  const menuDark = await menuChip();
+  expect(usesDark.tracking).toBe(usesLight.tracking);
+  expect(usesDark.tops).toEqual(usesLight.tops);
+  expect(usesDark.widths).toEqual(usesLight.widths);
+  expect(menuDark.tracking).toBe(menuLight.tracking);
+  expect(menuDark.width).toBe(menuLight.width);
+  expect(menuDark.height).toBe(menuLight.height);
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+  await setTheme("light");
+  const desktopMenuLight = await page
+    .locator("header nav ul")
+    .evaluate((nav) => ({
+      tracking: getComputedStyle(nav).letterSpacing,
+      width: Math.round(nav.getBoundingClientRect().width),
+    }));
+  await setTheme("dark");
+  const desktopMenuDark = await page
+    .locator("header nav ul")
+    .evaluate((nav) => ({
+      tracking: getComputedStyle(nav).letterSpacing,
+      width: Math.round(nav.getBoundingClientRect().width),
+    }));
+  expect(desktopMenuDark.tracking).toBe(desktopMenuLight.tracking);
+  expect(desktopMenuDark.width).toBe(desktopMenuLight.width);
 });
 
 test("built artifact serves /cv.pdf as a PDF", async ({ request }) => {

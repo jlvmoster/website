@@ -111,6 +111,9 @@ test("social meta covers title, description, url, image, alt, and card type", ()
   expect(metaForPathname("/articles/missing").title).toBe(
     "Article not found — Jalo Moster",
   );
+  expect(metaForPathname("/articles/missing").description).toBe(
+    "That article does not exist (yet).",
+  );
   expect(metaForPathname("/articles/missing").omitUrl).toBe(true);
   expect(metaForPathname("/projects/missing").title).toBe(
     "Not found — Jalo Moster",
@@ -181,6 +184,32 @@ test("build shells stamp one description and a clean canonical", () => {
   expect(missing).not.toContain("canonical");
   expect(missing.match(/rel="icon"/g)).toHaveLength(1);
   expect(missing).toContain('<link rel="icon" href="/favicon.ico" />');
+
+  const articleMissing = stampDocument(
+    shell,
+    metaForPathname("/articles/this-slug-does-not-exist"),
+  );
+  expect(articleMissing).toContain(
+    "<title>Article not found — Jalo Moster</title>",
+  );
+  expect(articleMissing).toContain(
+    '<meta name="description" content="That article does not exist (yet)." />',
+  );
+  expect(articleMissing).toContain(
+    'property="og:title" content="Article not found — Jalo Moster"',
+  );
+  expect(articleMissing).toContain(
+    'property="og:description" content="That article does not exist (yet)."',
+  );
+  expect(articleMissing).toContain(
+    'name="twitter:title" content="Article not found — Jalo Moster"',
+  );
+  expect(articleMissing).toContain(
+    'name="twitter:description" content="That article does not exist (yet)."',
+  );
+  expect(articleMissing).not.toContain("og:url");
+  expect(articleMissing).not.toContain("twitter:url");
+  expect(articleMissing).not.toContain("canonical");
   expect(absoluteUrl(metaForPathname("/about/").path)).toBe(
     "https://moster.dev/about",
   );
