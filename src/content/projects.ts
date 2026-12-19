@@ -149,6 +149,59 @@ export const projects: Project[] = [
       ],
     },
   },
+  {
+    slug: "llm-wiki-harness",
+    name: "LLM Wiki Harness",
+    description:
+      "A personal knowledge base that agents compile as plain Markdown, with one owner per layer and a human gate on every learning.",
+    link: {
+      href: "https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f",
+      label: "Karpathy's LLM Wiki pattern",
+    },
+    logo: "/images/logos/llm-wiki-harness.svg",
+    caseStudy: {
+      description:
+        "A personal knowledge base that AI agents compile and maintain as plain Markdown, built so the agents can be trusted: each layer has one owner, no agent grades its own work, nothing learned from a session enters without human review, and every change can be rolled back.",
+      sections: [
+        {
+          heading: "Why",
+          body: "Agents that write shared notes can silently overwrite, paraphrase, or invent evidence. Sync copies the current files, but it does not keep a local history I can roll back.\n\nKarpathy's LLM Wiki pattern treats the wiki as compiled knowledge: collect sources, then fold each one into summaries, entity pages, and concept pages that stay current. I wanted that accumulation, with enough structure that agent writes stay reviewable.",
+        },
+        {
+          heading: "The build",
+          body: "The harness splits a synced Obsidian vault into four layers: human/ for private notes, raw/ for incoming drops, sources/ for verbatim captures, and wiki/ for living synthesized pages. Only the Capturer writes sources/. Only the Curator writes wiki/. An independent Auditor stays read-only.\n\nA local qmd index searches sources/ and wiki/. A batch tailer proposes learnings from agent sessions into staging/ outside the vault. I keep, edit, or drop each item before anything is captured. A local-only git repository, plus a periodic backups/vault.bundle, keeps history without a hosted remote.",
+        },
+        {
+          heading: "Trade-offs",
+          body: "Materialized synthesis makes knowledge accumulate, at the cost of ongoing maintenance and drift control. Immutable source notes protect evidence, at the cost of an extra capture step. Three roles instead of one agent means more handoffs, and it removes self-grading.\n\nLocal hybrid search keeps vault text on the machine. Hosted rerankers may rank better at large scale, and they send queries and chunks off the machine. Sync replicates current state; a local repository adds rollback, and one more thing to back up.",
+        },
+        {
+          heading: "Stack",
+          body: "Obsidian, Obsidian Flavored Markdown, Obsidian Sync, and Obsidian Headless hold and sync the vault. qmd provides local BM25 and vector search. Git keeps a local repository and a git bundle backup. A Python standard-library batch tailer stages session records. Wiki pages carry YAML frontmatter.",
+        },
+      ],
+      attributions: [
+        {
+          label: "Pattern",
+          links: [
+            {
+              label: "Karpathy's LLM Wiki",
+              href: "https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f",
+            },
+          ],
+        },
+        {
+          label: "Search",
+          links: [
+            {
+              label: "tobi/qmd",
+              href: "https://github.com/tobi/qmd",
+            },
+          ],
+        },
+      ],
+    },
+  },
 ];
 
 export function getProjectBySlug(slug: string): Project | undefined {

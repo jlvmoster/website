@@ -31,6 +31,13 @@ test("getAllArticles lists how-i-built-moster-dev ahead of hello-world", () => {
   expect(built).toBeLessThan(slugs.indexOf("hello-world"));
 });
 
+test("getAllArticles lists the LLM Wiki deep-dive first", () => {
+  const slugs = getAllArticles().map((article) => article.slug);
+  expect(slugs[0]).toBe("building-a-trustworthy-llm-wiki");
+  expect(slugs).toContain("how-i-built-moster-dev");
+  expect(slugs).toContain("hello-world");
+});
+
 test("getAdjacentArticles hides neighbors when only one article exists", () => {
   expect(
     getAdjacentArticles("hello-world", [stub("hello-world", "2026-05-18")]),

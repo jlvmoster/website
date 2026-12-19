@@ -21,11 +21,20 @@ function stub(slug: string): Project {
   };
 }
 
-test("projects include only the moster.dev case study", () => {
-  expect(projects.map((project) => project.slug)).toEqual(["moster-dev"]);
+test("projects include the moster.dev and LLM Wiki Harness case studies", () => {
+  expect(projects.map((project) => project.slug)).toEqual([
+    "moster-dev",
+    "llm-wiki-harness",
+  ]);
   expect(getProjectBySlug("moster-dev")?.name).toBe("moster.dev");
+  expect(getProjectBySlug("llm-wiki-harness")?.name).toBe("LLM Wiki Harness");
   expect(getProjectBySlug("todo")).toBeUndefined();
-  expect(getAdjacentProjects("moster-dev")).toEqual({});
+  expect(getAdjacentProjects("moster-dev")).toEqual({
+    previous: projects[1],
+  });
+  expect(getAdjacentProjects("llm-wiki-harness")).toEqual({
+    next: projects[0],
+  });
 });
 
 test("project slugs are unique single path segments", () => {

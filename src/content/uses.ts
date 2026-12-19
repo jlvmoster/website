@@ -70,6 +70,12 @@ export const uses: UsesCategory[] = [
         description:
           "Nous Research's agent for the same kind of local proofs of concept — a small loop I can point at a model on my own machine.",
       },
+      {
+        title: "LLM Wiki Harness",
+        href: "/projects/llm-wiki-harness",
+        description:
+          "My personal knowledge base is an Obsidian vault synced with Obsidian Headless, where agents compile sources into linked Markdown pages. I search it locally with qmd hybrid search, and I keep version history in a local-only git repository backed up with git bundle, with no hosted git remote.",
+      },
     ],
   },
   {

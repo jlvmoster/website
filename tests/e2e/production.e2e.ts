@@ -105,7 +105,7 @@ test("unknown project slugs return 404 and a known slug returns 200", async ({
   ).toBeVisible();
   await expect(
     page.getByRole("navigation", { name: "More projects" }),
-  ).toHaveCount(0);
+  ).toBeVisible();
 
   const missing = await page.goto("/projects/this-slug-does-not-exist");
   expect(missing?.status()).toBe(404);
@@ -186,8 +186,10 @@ test("production returns 200 for known routes and 404 for unknown paths", async 
     "/articles",
     "/articles/hello-world",
     "/articles/how-i-built-moster-dev",
+    "/articles/building-a-trustworthy-llm-wiki",
     "/projects",
     "/projects/moster-dev",
+    "/projects/llm-wiki-harness",
     "/uses",
   ];
   for (const path of known) {
