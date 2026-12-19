@@ -23,8 +23,10 @@ const routes = [
   "/about",
   "/articles",
   "/articles/hello-world",
+  "/articles/building-a-trustworthy-llm-wiki",
   "/projects",
   "/projects/moster-dev",
+  "/projects/llm-wiki-harness",
   "/uses",
 ];
 
