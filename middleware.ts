@@ -1,5 +1,5 @@
 import { next } from "@vercel/functions";
-import { lowercaseCanonicalLocation } from "./src/lib/canonicalPath";
+import { lowercaseCanonicalLocation } from "./src/lib/canonicalPath.js";
 
 // File-convention Routing Middleware. vercel.json redirects are case-sensitive
 // and cannot lowercase a captured slug, so mixed-case routes 308 here.
