@@ -144,6 +144,8 @@ test("stampDocument replaces title and social tags", () => {
   expect(stamped.match(/property="og:title"/g)?.length).toBe(1);
   expect(stamped.match(/name="description"/g)?.length).toBe(1);
   expect(stamped.match(/rel="canonical"/g)?.length).toBe(1);
+  expect(stamped.match(/rel="icon"/g)?.length).toBe(1);
+  expect(stamped).toContain('<link rel="icon" href="/favicon.ico" />');
 });
 
 test("build shells stamp one description and a clean canonical", () => {
@@ -159,11 +161,14 @@ test("build shells stamp one description and a clean canonical", () => {
     );
     expect(html.match(/rel="canonical"/g)).toHaveLength(1);
     expect(html).toContain(`<link rel="canonical" href="${url}" />`);
+    expect(html.match(/rel="icon"/g)).toHaveLength(1);
+    expect(html).toContain('<link rel="icon" href="/favicon.ico" />');
     expect(html).not.toContain("index.html");
     expect(url.endsWith("/")).toBe(page.path === "/");
     const again = stampDocument(html, page);
     expect(again.match(/name="description"/g)).toHaveLength(1);
     expect(again.match(/rel="canonical"/g)).toHaveLength(1);
+    expect(again.match(/rel="icon"/g)).toHaveLength(1);
   }
 
   const missing = stampDocument(shell, notFoundShell);
@@ -174,6 +179,8 @@ test("build shells stamp one description and a clean canonical", () => {
   expect(missing).not.toContain("og:url");
   expect(missing).not.toContain("twitter:url");
   expect(missing).not.toContain("canonical");
+  expect(missing.match(/rel="icon"/g)).toHaveLength(1);
+  expect(missing).toContain('<link rel="icon" href="/favicon.ico" />');
   expect(absoluteUrl(metaForPathname("/about/").path)).toBe(
     "https://moster.dev/about",
   );
