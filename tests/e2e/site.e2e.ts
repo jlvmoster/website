@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { careerExperiencePhrase } from "../../src/lib/careerYears";
 import { expectMobileMenuAboveAvatar } from "./mobile-menu-stack";
+import { expectThemeColorFollowsTheme } from "./theme-color";
 
 test("home page loads with the React root attached", async ({ page }) => {
   const response = await page.goto("/");
@@ -595,36 +596,7 @@ test("theme-color meta follows the saved theme instead of the OS scheme", async 
   browser,
   baseURL,
 }) => {
-  const readThemeColor = async (
-    colorScheme: "light" | "dark",
-    choice: "light" | "dark",
-  ) => {
-    const context = await browser.newContext({ baseURL, colorScheme });
-    const page = await context.newPage();
-    try {
-      await page.goto("/");
-      await page.evaluate((stored: string) => {
-        localStorage.setItem("theme", stored);
-      }, choice);
-      await page.reload();
-      await expect(
-        page.getByRole("button", {
-          name:
-            choice === "light"
-              ? "Switch to dark theme"
-              : "Switch to light theme",
-        }),
-      ).toBeVisible();
-      return await page
-        .locator("head > meta[name='theme-color']")
-        .getAttribute("content");
-    } finally {
-      await context.close();
-    }
-  };
-
-  expect(await readThemeColor("dark", "light")).toBe("#fafafa");
-  expect(await readThemeColor("light", "dark")).toBe("#09090b");
+  await expectThemeColorFollowsTheme(browser, baseURL);
 });
 
 test("moon icon stroke matches, and is zinc-400 on hover, on a light or dark OS", async ({

@@ -1,7 +1,10 @@
 import { stat } from "node:fs/promises";
+import { lowercaseCanonicalLocation } from "../src/lib/canonicalPath";
 
 // Files in dist/ win (Vercel checks the filesystem before rewrites).
 // With cleanUrls off and trailingSlash false, /dir serves dist/dir/index.html.
+// trailingSlash runs first, then mixed-case canonical routes 308 to lowercase,
+// matching Vercel: trailingSlash, vercel.json redirects, then Routing Middleware.
 // vercel.json redirects send /index.html and */index.html to the slashless URL.
 // vercel.json rewrites then serve fallback shells; a rewrite statusCode is kept.
 // Anything else is dist/404.html at 404 — Vercel's root 404 page.
@@ -128,6 +131,17 @@ const server = Bun.serve({
       return new Response(null, {
         status: 308,
         headers: { Location: `${url.pathname}${url.search}` },
+      });
+    }
+
+    const lowercaseLocation = lowercaseCanonicalLocation(pathname, url.search);
+    if (
+      lowercaseLocation?.startsWith("/") &&
+      !lowercaseLocation.startsWith("//")
+    ) {
+      return new Response(null, {
+        status: 308,
+        headers: { Location: lowercaseLocation },
       });
     }
 
