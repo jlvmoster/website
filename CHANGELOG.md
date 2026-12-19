@@ -1,3 +1,18 @@
+# Updates — Anchors and the mobile menu (2026-12-18)
+
+Same-page section links scroll smoothly, Uses headings sit below the top bar, and the mobile menu puts keyboard focus back where it belongs.
+
+## Improvements
+
+- **Smooth in-page links.** Clicking a section on the page you are already on glides to that section instead of jumping.
+
+## Fixes
+
+- **Uses headings clear the top bar.** Jumping to a category on the Uses page leaves the heading visible below the header.
+- **Mobile menu keyboard focus.** Closing the menu with the keyboard returns focus to a visible control. Choosing a page from the menu moves focus into the page.
+
+---
+
 # Updates — Resume dates (2026-12-01)
 
 On a phone, the dates in the home-page work history stay on one line.
