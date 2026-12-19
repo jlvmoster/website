@@ -154,6 +154,10 @@ Skills worth authoring **only when the workflow recurs** (don't pre-build):
 - Articles are typed TSX modules under `src/content/articles/<slug>.tsx`. No MDX, no markdown parsing, no runtime globbing. Each module exports `meta`, `readingMinutes`, and a default component. Adding an article = drop the TSX + register in `src/content/articles/index.ts`'s `modules` record.
 - Never add `react-helmet` or `react-helmet-async`. The shell `<title>` is the only title element. Pages do not render `<title>`, a description, or a canonical. `DocumentMeta` sets `document.title` (see Frontend conventions).
 
+## Architecture decisions
+
+Repo-level architecture and code decisions live in git under `docs/adr/`. See `docs/adr/README.md`.
+
 ## Git conventions
 
 - Branch naming: `<github-username>/<feature-slug>` (e.g., `jlvmoster/website-spec`).
