@@ -13,7 +13,7 @@ import { NotFoundPage } from "./NotFoundPage";
 import { fixtureProjects } from "./projectFixtures";
 
 const labelClass =
-  "font-mono text-xs font-medium tracking-wide text-zinc-500 uppercase tabular-nums dark:tracking-wider dark:text-zinc-400";
+  "font-mono text-xs font-medium tracking-wide text-zinc-500 uppercase tabular-nums dark:text-zinc-400";
 
 export function ProjectPage({
   projects: override,

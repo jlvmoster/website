@@ -144,6 +144,23 @@ test("unknown article slugs return 404 and a known slug returns 200", async ({
   await expect(
     page.getByRole("heading", { name: "Article not found." }),
   ).toBeVisible();
+  await expect(page).toHaveTitle("Article not found — Jalo Moster");
+  await expect(page.locator("meta[name='description']")).toHaveAttribute(
+    "content",
+    "That article does not exist (yet).",
+  );
+  await expect(page.locator("link[rel='canonical']")).toHaveCount(0);
+
+  const raw = await page.request.get("/articles/this-slug-does-not-exist");
+  expect(raw.status()).toBe(404);
+  const html = await raw.text();
+  expect(html).toContain("<title>Article not found — Jalo Moster</title>");
+  expect(html).toContain(
+    '<meta name="description" content="That article does not exist (yet)." />',
+  );
+  expect(html).not.toContain('rel="canonical"');
+  expect(html).not.toContain('property="og:url"');
+  expect(html).not.toContain('name="twitter:url"');
 });
 
 test("production mobile menu links paint above the hero avatar", async ({
@@ -196,4 +213,12 @@ test("production returns 200 for known routes and 404 for unknown paths", async 
   await expect(
     page.getByRole("heading", { name: "Page not found." }),
   ).toBeVisible();
+
+  const aboutIndex = await page.request.get("/about/index.html", {
+    maxRedirects: 0,
+  });
+  expect(aboutIndex.status()).toBe(308);
+  expect(
+    new URL(aboutIndex.headers().location ?? "", "http://127.0.0.1").pathname,
+  ).toBe("/about");
 });

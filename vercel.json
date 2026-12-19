@@ -5,11 +5,24 @@
   "outputDirectory": "dist",
   "installCommand": "bun install --frozen-lockfile",
   "trailingSlash": false,
+  "redirects": [
+    { "source": "/index.html", "destination": "/", "permanent": true },
+    {
+      "source": "/:path+/index.html",
+      "destination": "/:path+",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     { "source": "/about", "destination": "/index.html" },
     { "source": "/articles", "destination": "/index.html" },
     { "source": "/projects", "destination": "/index.html" },
-    { "source": "/uses", "destination": "/index.html" }
+    { "source": "/uses", "destination": "/index.html" },
+    {
+      "source": "/articles/:slug([a-z0-9]+(?:-[a-z0-9]+)*)",
+      "destination": "/article-404.html",
+      "statusCode": 404
+    }
   ],
   "headers": [
     {

@@ -3,6 +3,7 @@ import tailwindPlugin from "bun-plugin-tailwind";
 import { getAllArticles } from "../src/content/articles";
 import { projects } from "../src/content/projects";
 import {
+  articleNotFoundShell,
   articlePageMeta,
   notFoundShell,
   type PageMeta,
@@ -42,7 +43,8 @@ async function emit(file: string, meta: PageMeta) {
 }
 
 // Files win over vercel.json rewrites. trailingSlash is false and cleanUrls
-// stays off, so dist/<route>/index.html is that URL.
+// stays off, so dist/<route>/index.html is that URL. vercel.json redirects
+// send /index.html and */index.html to the slashless path.
 for (const page of Object.values(routeMeta)) {
   const file =
     page.path === "/" ? "dist/index.html" : `dist${page.path}/index.html`;
@@ -76,4 +78,7 @@ for (const project of projects) {
 // Vercel serves a root 404.html with status 404 when no file or rewrite matches.
 // Same shell as the app, so the client `*` route still paints NotFoundPage.
 await emit("dist/404.html", notFoundShell);
+// Unknown /articles/<slug> rewrites here with status 404 so the raw shell
+// matches the hydrated article-not-found title and description.
+await emit("dist/article-404.html", articleNotFoundShell);
 await Bun.write("dist/sitemap.xml", sitemapXml());
