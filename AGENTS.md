@@ -9,3 +9,7 @@ Push your branch, then run `scripts/open-pr.sh <branch> qa "<title>" "<body>"`. 
 ## Architecture decisions
 
 Repo-level architecture and code decisions live in git under `docs/adr/`. See `docs/adr/README.md`.
+
+## Code search
+
+Use `semble search` for "how does X work" questions and symbol lookups. Keep ripgrep for exact text.
