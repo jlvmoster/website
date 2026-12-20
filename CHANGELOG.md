@@ -1,3 +1,24 @@
+# Updates — Wiki, addresses, and missing articles (2026-12-19)
+
+A new article and project write-up, cleaner page addresses, and a missing article that reports itself as missing.
+
+## New
+
+- **Building a trustworthy LLM Wiki.** A new article on keeping agent-written notes auditable: separate layers, separate roles, local search, and a human gate before anything learned from a session is kept.
+- **LLM Wiki Harness.** The Projects page now includes that knowledge base, with a case study and a matching entry on the Uses page.
+
+## Improvements
+
+- **Lowercase addresses.** A page address typed with capital letters, such as `/About`, now opens the lowercase page. Any query on the link is kept.
+
+## Fixes
+
+- **Addresses that end in `index.html`.** Opening `/index.html`, or a page address that ends that way, now lands on the matching page without that suffix.
+- **Missing articles.** An article address that does not exist still shows Article not found, and that visit now reports that the page is missing.
+- **Monospace labels stay put.** The small labels keep the same letter spacing in light and dark, so the Uses categories and the Menu button no longer shift when the theme changes.
+
+---
+
 # Updates — Anchors and the mobile menu (2026-12-18)
 
 Same-page section links scroll smoothly, Uses headings sit below the top bar, and the mobile menu puts keyboard focus back where it belongs.
