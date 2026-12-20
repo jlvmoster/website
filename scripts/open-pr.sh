@@ -81,6 +81,7 @@ github_request() {
     code=$(curl -sS --max-time 30 -o "$tmp" -w '%{http_code}' -X "$method" \
       -H "Authorization: Bearer ${auth}" \
       -H "Accept: application/vnd.github+json" \
+      -H "X-GitHub-Api-Version: 2022-11-28" \
       -H "Content-Type: application/json" \
       "$url" --data-binary "$data") || {
       rm -f "$tmp"
@@ -91,6 +92,7 @@ github_request() {
     code=$(curl -sS --max-time 30 -o "$tmp" -w '%{http_code}' -X "$method" \
       -H "Authorization: Bearer ${auth}" \
       -H "Accept: application/vnd.github+json" \
+      -H "X-GitHub-Api-Version: 2022-11-28" \
       "$url") || {
       rm -f "$tmp"
       echo "error: request to GitHub failed" >&2
@@ -126,6 +128,58 @@ fi
 token=$(github_request POST "$API/app/installations/${inst}/access_tokens" "$jwt" | jq -r '.token')
 if [[ -z "$token" || "$token" == "null" ]]; then
   echo "error: GitHub did not return an installation access token" >&2
+  exit 1
+fi
+
+# Percent-encode refs so a slash in a branch name stays one path segment.
+base_enc=$(jq -nr --arg s "$base_ref" '$s|@uri')
+head_enc=$(jq -nr --arg s "$head_ref" '$s|@uri')
+
+unsigned=""
+page=1
+per_page=100
+seen=0
+total=""
+while :; do
+  compare=$(github_request GET \
+    "$API/repos/${repo}/compare/${base_enc}...${head_enc}?per_page=${per_page}&page=${page}" \
+    "$token")
+  if ! printf '%s' "$compare" | jq -e '(.commits | type) == "array"' >/dev/null; then
+    echo "error: GitHub compare did not return commits" >&2
+    exit 1
+  fi
+  if [[ -z "$total" ]]; then
+    total=$(printf '%s' "$compare" | jq -r '.total_commits // empty')
+  fi
+  page_count=$(printf '%s' "$compare" | jq '.commits | length')
+  page_unsigned=$(printf '%s' "$compare" | jq -r '
+    .commits[]
+    | select(.commit.verification.verified != true)
+    | "\(.sha[0:7]) \(.commit.verification.reason // "unsigned")"
+  ')
+  if [[ -n "$page_unsigned" ]]; then
+    if [[ -n "$unsigned" ]]; then
+      unsigned+=$'\n'"$page_unsigned"
+    else
+      unsigned=$page_unsigned
+    fi
+  fi
+  seen=$((seen + page_count))
+  if [[ "$page_count" -eq 0 ]]; then
+    break
+  fi
+  if [[ -n "$total" && "$seen" -ge "$total" ]]; then
+    break
+  fi
+  if [[ "$page_count" -lt "$per_page" ]]; then
+    break
+  fi
+  page=$((page + 1))
+done
+
+if [[ -n "$unsigned" ]]; then
+  printf '%s\n' "$unsigned" >&2
+  echo "error: unsigned commit(s) on ${head_ref}; recreate on a fresh signed branch, never force-push" >&2
   exit 1
 fi
 
