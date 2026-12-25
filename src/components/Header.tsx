@@ -11,6 +11,8 @@ const avatarDockDistance = 136;
 const navHideDistance = 64;
 const homeNavHideStart = avatarDockDistance;
 const pageNavHideStart = 64;
+const homeAvatarAnimDistance = avatarDockDistance + navHideDistance;
+const avatarDockScale = 36 / 96;
 
 function DesktopNavItem({ href, label }: { href: string; label: string }) {
   return (
@@ -54,6 +56,73 @@ function clamp(n: number, min: number, max: number): number {
   return Math.min(Math.max(n, min), max);
 }
 
+function supportsScrollTimeline(): boolean {
+  return (
+    typeof ScrollTimeline === "function" &&
+    CSS.supports("animation-timeline: scroll()")
+  );
+}
+
+type HomeAvatarLayout = {
+  homeTop0: number;
+  homeLeft: number;
+  navTop: number;
+  navLeft: number;
+};
+
+function readHomeAvatarLayout(
+  homeSlot: HTMLDivElement,
+  navSlot: HTMLDivElement,
+): HomeAvatarLayout {
+  const scrollY = window.scrollY;
+  const hideDistance = clamp(scrollY - homeNavHideStart, 0, navHideDistance);
+  const homeRect = homeSlot.getBoundingClientRect();
+  const navRect = navSlot.getBoundingClientRect();
+  return {
+    homeTop0: homeRect.top + scrollY,
+    homeLeft: homeRect.left,
+    navTop: navRect.top + hideDistance,
+    navLeft: navRect.left,
+  };
+}
+
+function homeAvatarPose(
+  scrollY: number,
+  layout: HomeAvatarLayout,
+): { left: number; top: number; scale: number } {
+  const dockProgress =
+    clamp(scrollY, 0, avatarDockDistance) / avatarDockDistance;
+  const hideDistance = clamp(scrollY - homeNavHideStart, 0, navHideDistance);
+  const startTop = layout.homeTop0 - scrollY;
+  const startLeft = layout.homeLeft;
+  const targetTop = layout.navTop + 2 - hideDistance;
+  const targetLeft = layout.navLeft + 2;
+  return {
+    top: startTop + (targetTop - startTop) * dockProgress,
+    left: startLeft + (targetLeft - startLeft) * dockProgress,
+    scale: 1 + (avatarDockScale - 1) * dockProgress,
+  };
+}
+
+function homeAvatarKeyframes(layout: HomeAvatarLayout): Keyframe[] {
+  const frames: Keyframe[] = [];
+  for (let scrollY = 0; scrollY <= homeAvatarAnimDistance; scrollY += 1) {
+    const pose = homeAvatarPose(scrollY, layout);
+    frames.push({
+      offset: scrollY / homeAvatarAnimDistance,
+      transform: `translate3d(${pose.left}px, ${pose.top}px, 0) scale(${pose.scale})`,
+    });
+  }
+  return frames;
+}
+
+function navHideKeyframes(): Keyframe[] {
+  return [
+    { transform: "translate3d(0, 0, 0)" },
+    { transform: `translate3d(0, ${-navHideDistance}px, 0)` },
+  ];
+}
+
 export function Header() {
   const { pathname } = useLocation();
   const isHome = pathname === "/";
@@ -66,7 +135,69 @@ export function Header() {
     const navShell = navShellRef.current;
     if (!navShell) return;
 
-    function update() {
+    const animations: Animation[] = [];
+    const useScrollTimeline = supportsScrollTimeline();
+
+    function clearInlineMotion() {
+      const navShell = navShellRef.current;
+      if (navShell) navShell.style.transform = "";
+      const avatar = homeAvatarRef.current;
+      if (!avatar) return;
+      avatar.style.left = "";
+      avatar.style.top = "";
+      avatar.style.transform = "";
+    }
+
+    function cancelAnimations() {
+      for (const animation of animations) animation.cancel();
+      animations.length = 0;
+    }
+
+    function bindScrollTimeline() {
+      const navShell = navShellRef.current;
+      if (!navShell) return;
+
+      cancelAnimations();
+      clearInlineMotion();
+
+      const timeline = new ScrollTimeline({
+        source: document.documentElement,
+        axis: "block",
+      });
+      const hideStart = isHome ? homeNavHideStart : pageNavHideStart;
+      animations.push(
+        navShell.animate(navHideKeyframes(), {
+          fill: "both",
+          timeline,
+          rangeStart: `${hideStart}px`,
+          rangeEnd: `${hideStart + navHideDistance}px`,
+        }),
+      );
+
+      if (!isHome) return;
+
+      const avatar = homeAvatarRef.current;
+      const homeSlot = homeAvatarSlotRef.current;
+      const navSlot = navAvatarSlotRef.current;
+      if (!avatar || !homeSlot || !navSlot) return;
+
+      avatar.style.left = "0px";
+      avatar.style.top = "0px";
+      animations.push(
+        avatar.animate(
+          homeAvatarKeyframes(readHomeAvatarLayout(homeSlot, navSlot)),
+          {
+            fill: "both",
+            timeline,
+            rangeStart: "0px",
+            rangeEnd: `${homeAvatarAnimDistance}px`,
+          },
+        ),
+      );
+      avatar.style.opacity = "1";
+    }
+
+    function updateFromScroll() {
       const navShell = navShellRef.current;
       if (!navShell) return;
 
@@ -84,31 +215,38 @@ export function Header() {
       const navSlot = navAvatarSlotRef.current;
       if (!avatar || !homeSlot || !navSlot) return;
 
-      const dockScrollY = clamp(window.scrollY, 0, avatarDockDistance);
-      const dockProgress = dockScrollY / avatarDockDistance;
-
-      const homeRect = homeSlot.getBoundingClientRect();
-      const navRect = navSlot.getBoundingClientRect();
-      const startTop = homeRect.top;
-      const startLeft = homeRect.left;
-      const targetTop = navRect.top + 2;
-      const targetLeft = navRect.left + 2;
-      const top = startTop + (targetTop - startTop) * dockProgress;
-      const left = startLeft + (targetLeft - startLeft) * dockProgress;
-      const scale = 1 + (36 / 96 - 1) * dockProgress;
+      const pose = homeAvatarPose(
+        window.scrollY,
+        readHomeAvatarLayout(homeSlot, navSlot),
+      );
 
       avatar.style.opacity = "1";
-      avatar.style.left = `${left}px`;
-      avatar.style.top = `${top}px`;
-      avatar.style.transform = `translate3d(0, 0, 0) scale(${scale})`;
+      avatar.style.left = `${pose.left}px`;
+      avatar.style.top = `${pose.top}px`;
+      avatar.style.transform = `translate3d(0, 0, 0) scale(${pose.scale})`;
     }
 
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
+    if (useScrollTimeline) {
+      bindScrollTimeline();
+      window.addEventListener("resize", bindScrollTimeline);
+      window.visualViewport?.addEventListener("resize", bindScrollTimeline);
+      return () => {
+        window.removeEventListener("resize", bindScrollTimeline);
+        window.visualViewport?.removeEventListener(
+          "resize",
+          bindScrollTimeline,
+        );
+        cancelAnimations();
+        clearInlineMotion();
+      };
+    }
+
+    updateFromScroll();
+    window.addEventListener("scroll", updateFromScroll, { passive: true });
+    window.addEventListener("resize", updateFromScroll);
     return () => {
-      window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", updateFromScroll);
+      window.removeEventListener("resize", updateFromScroll);
     };
   }, [isHome]);
 
