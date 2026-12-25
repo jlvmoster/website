@@ -621,7 +621,12 @@ test("moon icon stroke matches, and is zinc-400 on hover, on a light or dark OS"
         await toggle.hover();
         await page.evaluate(() =>
           Promise.all(
-            document.getAnimations().map((animation) => animation.finished),
+            document
+              .getAnimations()
+              .filter(
+                (animation) => !(animation.timeline instanceof ScrollTimeline),
+              )
+              .map((animation) => animation.finished),
           ),
         );
       }
