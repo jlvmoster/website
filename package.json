@@ -15,13 +15,13 @@
     "prepare": "husky"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.11",
-    "@playwright/test": "^1.66.0",
+    "@biomejs/biome": "^2.6.12",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/typography": "^0.5",
-    "@types/bun": "1.4.5",
+    "@types/bun": "1.5.0",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "bun": "1.4.5",
+    "bun": "1.5.0",
     "bun-plugin-tailwind": "^0.1.2",
     "husky": "^9.1.7",
     "tailwindcss": "^4.3.5",
@@ -29,7 +29,7 @@
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",
-    "@vercel/functions": "^4.0.5",
+    "@vercel/functions": "^4.0.8",
     "@vercel/speed-insights": "^2.1.1",
     "react": "^19",
     "react-dom": "^19",
