@@ -111,13 +111,16 @@ test("home avatar stays aligned with the nav slot after resize while scrolled", 
 
   await page.setViewportSize({ width: 1100, height: 820 });
   await expect
-    .poll(() => page.evaluate(() => window.scrollY))
-    .toBeGreaterThanOrEqual(180);
-
-  const after = await readDockedAvatarAlignment(page);
-  expect(after.avatarWidth).toBeLessThan(40);
-  expect(Math.abs(after.dx - 2)).toBeLessThan(1.5);
-  expect(Math.abs(after.dy - 2)).toBeLessThan(1.5);
+    .poll(async () => {
+      const after = await readDockedAvatarAlignment(page);
+      return (
+        after.scrollY >= 180 &&
+        after.avatarWidth < 40 &&
+        Math.abs(after.dx - 2) < 1.5 &&
+        Math.abs(after.dy - 2) < 1.5
+      );
+    })
+    .toBe(true);
 });
 
 test("page navbar hides on scroll", async ({ page }) => {
