@@ -73,9 +73,12 @@ type HomeAvatarLayout = {
 function readHomeAvatarLayout(
   homeSlot: HTMLDivElement,
   navSlot: HTMLDivElement,
+  compensateHide = true,
 ): HomeAvatarLayout {
   const scrollY = window.scrollY;
-  const hideDistance = clamp(scrollY - homeNavHideStart, 0, navHideDistance);
+  const hideDistance = compensateHide
+    ? clamp(scrollY - homeNavHideStart, 0, navHideDistance)
+    : 0;
   const homeRect = homeSlot.getBoundingClientRect();
   const navRect = navSlot.getBoundingClientRect();
   return {
@@ -160,6 +163,15 @@ export function Header() {
       cancelAnimations();
       clearInlineMotion();
 
+      let restLayout: HomeAvatarLayout | undefined;
+      if (isHome) {
+        const homeSlot = homeAvatarSlotRef.current;
+        const navSlot = navAvatarSlotRef.current;
+        if (homeSlot && navSlot) {
+          restLayout = readHomeAvatarLayout(homeSlot, navSlot, false);
+        }
+      }
+
       const timeline = new ScrollTimeline({
         source: document.documentElement,
         axis: "block",
@@ -177,22 +189,17 @@ export function Header() {
       if (!isHome) return;
 
       const avatar = homeAvatarRef.current;
-      const homeSlot = homeAvatarSlotRef.current;
-      const navSlot = navAvatarSlotRef.current;
-      if (!avatar || !homeSlot || !navSlot) return;
+      if (!avatar || !restLayout) return;
 
       avatar.style.left = "0px";
       avatar.style.top = "0px";
       animations.push(
-        avatar.animate(
-          homeAvatarKeyframes(readHomeAvatarLayout(homeSlot, navSlot)),
-          {
-            fill: "both",
-            timeline,
-            rangeStart: "0px",
-            rangeEnd: `${homeAvatarAnimDistance}px`,
-          },
-        ),
+        avatar.animate(homeAvatarKeyframes(restLayout), {
+          fill: "both",
+          timeline,
+          rangeStart: "0px",
+          rangeEnd: `${homeAvatarAnimDistance}px`,
+        }),
       );
       avatar.style.opacity = "1";
     }

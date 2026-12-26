@@ -1,3 +1,13 @@
+# Updates — Home avatar scroll (2026-12-25)
+
+The large photo on the home page now follows a phone scroll smoothly as it shrinks into the top bar.
+
+## Fixes
+
+- **Home photo stays with the page.** On a phone, scrolling the home page shrinks the large photo into the top bar and keeps it moving with the page instead of jumping.
+
+---
+
 # Updates — Wiki, addresses, and missing articles (2026-12-19)
 
 A new article and project write-up, cleaner page addresses, and a missing article that reports itself as missing.
