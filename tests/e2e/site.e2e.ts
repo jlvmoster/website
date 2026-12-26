@@ -71,6 +71,55 @@ test("home navbar hides after the avatar docks on scroll", async ({ page }) => {
   expect(hiddenNavbar.bottom).toBeLessThanOrEqual(1);
 });
 
+async function readDockedAvatarAlignment(page: Page) {
+  return page.evaluate(() => {
+    const avatar = document.querySelector<HTMLElement>("a[aria-label='Home']");
+    const slot = document.querySelector<HTMLElement>(
+      "header div.h-10.w-10[aria-hidden='true']",
+    );
+    if (!avatar || !slot) throw new Error("avatar or nav slot missing");
+    const avatarRect = avatar.getBoundingClientRect();
+    const slotRect = slot.getBoundingClientRect();
+    return {
+      dx: avatarRect.left - slotRect.left,
+      dy: avatarRect.top - slotRect.top,
+      avatarWidth: avatarRect.width,
+      scrollY: window.scrollY,
+    };
+  });
+}
+
+test("home avatar stays aligned with the nav slot after resize while scrolled", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+
+  const initial = await page.locator("a[aria-label='Home'] img").boundingBox();
+  expect(initial?.width).toBeGreaterThan(90);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+  await page.evaluate(() => window.scrollTo(0, 180));
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeGreaterThanOrEqual(180);
+
+  const before = await readDockedAvatarAlignment(page);
+  expect(before.avatarWidth).toBeLessThan(40);
+  expect(Math.abs(before.dx - 2)).toBeLessThan(1.5);
+  expect(Math.abs(before.dy - 2)).toBeLessThan(1.5);
+
+  await page.setViewportSize({ width: 1100, height: 820 });
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeGreaterThanOrEqual(180);
+
+  const after = await readDockedAvatarAlignment(page);
+  expect(after.avatarWidth).toBeLessThan(40);
+  expect(Math.abs(after.dx - 2)).toBeLessThan(1.5);
+  expect(Math.abs(after.dy - 2)).toBeLessThan(1.5);
+});
+
 test("page navbar hides on scroll", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/about");
