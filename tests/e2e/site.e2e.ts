@@ -123,6 +123,151 @@ test("home avatar stays aligned with the nav slot after resize while scrolled", 
     .toBe(true);
 });
 
+async function readHomeHeaderMotion(page: Page) {
+  return page.evaluate(() => {
+    const avatar = document.querySelector<HTMLElement>("a[aria-label='Home']");
+    const navbar = document.querySelector<HTMLElement>("header > div.fixed");
+    if (!avatar || !navbar) throw new Error("home header missing");
+    const avatarRect = avatar.getBoundingClientRect();
+    const navbarRect = navbar.getBoundingClientRect();
+    return {
+      avatarWidth: avatarRect.width,
+      avatarTop: avatarRect.top,
+      navbarTop: navbarRect.top,
+      navbarBottom: navbarRect.bottom,
+      scrollY: window.scrollY,
+      scrollTimeline: typeof ScrollTimeline === "function",
+      avatarLeft: avatar.style.left,
+      avatarPosition: getComputedStyle(avatar).position,
+    };
+  });
+}
+
+test("home avatar docks through the JS fallback when ScrollTimeline is missing", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(window, "ScrollTimeline");
+  });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+
+  await expect
+    .poll(async () => (await readHomeHeaderMotion(page)).scrollTimeline)
+    .toBe(false);
+
+  const before = await readHomeHeaderMotion(page);
+  expect(before.avatarWidth).toBeGreaterThan(90);
+
+  await page.evaluate(() => window.scrollTo(0, 136));
+  await expect
+    .poll(async () => {
+      const docked = await readHomeHeaderMotion(page);
+      return (
+        docked.scrollY >= 136 &&
+        docked.avatarWidth < 40 &&
+        docked.avatarLeft !== "0px" &&
+        docked.avatarLeft !== ""
+      );
+    })
+    .toBe(true);
+
+  const docked = await readHomeHeaderMotion(page);
+  expect(docked.navbarTop).toBeGreaterThanOrEqual(0);
+
+  await page.evaluate(() => window.scrollTo(0, 200));
+  await expect
+    .poll(async () => {
+      const hidden = await readHomeHeaderMotion(page);
+      return hidden.scrollY >= 200 && hidden.navbarBottom <= 1;
+    })
+    .toBe(true);
+});
+
+test("reduced motion keeps the home avatar and navbar still on scroll", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+
+  await expect
+    .poll(async () => (await readHomeHeaderMotion(page)).avatarWidth)
+    .toBeGreaterThan(90);
+
+  const before = await readHomeHeaderMotion(page);
+  expect(before.avatarPosition).toBe("absolute");
+  expect(before.navbarTop).toBeGreaterThanOrEqual(0);
+
+  await page.evaluate(() => window.scrollTo(0, 200));
+  await expect
+    .poll(async () => {
+      const after = await readHomeHeaderMotion(page);
+      return (
+        after.scrollY >= 200 &&
+        after.avatarWidth > 90 &&
+        after.avatarTop < before.avatarTop - 150 &&
+        after.navbarTop >= 0 &&
+        after.navbarBottom > 1
+      );
+    })
+    .toBe(true);
+});
+
+test("reduced motion keeps the home header still when ScrollTimeline is missing", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(window, "ScrollTimeline");
+  });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+
+  await expect
+    .poll(async () => {
+      const state = await readHomeHeaderMotion(page);
+      return state.scrollTimeline === false && state.avatarWidth > 90;
+    })
+    .toBe(true);
+
+  const before = await readHomeHeaderMotion(page);
+  expect(before.avatarPosition).toBe("absolute");
+
+  await page.evaluate(() => window.scrollTo(0, 200));
+  await expect
+    .poll(async () => {
+      const after = await readHomeHeaderMotion(page);
+      return (
+        after.scrollY >= 200 &&
+        after.avatarWidth > 90 &&
+        after.avatarTop < before.avatarTop - 150 &&
+        after.navbarBottom > 1
+      );
+    })
+    .toBe(true);
+});
+
+test("reduced motion keeps the page navbar visible on scroll", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/about");
+
+  const navbar = page.locator("header > div.fixed");
+  await page.evaluate(() => window.scrollTo(0, 128));
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeGreaterThanOrEqual(128);
+
+  const visibleNavbar = await navbar.evaluate((el) =>
+    el.getBoundingClientRect().toJSON(),
+  );
+  expect(visibleNavbar.top).toBeGreaterThanOrEqual(0);
+  expect(visibleNavbar.bottom).toBeGreaterThan(1);
+});
+
 test("page navbar hides on scroll", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/about");

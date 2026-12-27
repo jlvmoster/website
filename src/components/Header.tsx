@@ -63,6 +63,10 @@ function supportsScrollTimeline(): boolean {
   );
 }
 
+function prefersReducedMotion(): boolean {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
 type HomeAvatarLayout = {
   homeTop0: number;
   homeLeft: number;
@@ -146,6 +150,7 @@ export function Header() {
       if (navShell) navShell.style.transform = "";
       const avatar = homeAvatarRef.current;
       if (!avatar) return;
+      avatar.style.position = "";
       avatar.style.left = "";
       avatar.style.top = "";
       avatar.style.transform = "";
@@ -233,27 +238,66 @@ export function Header() {
       avatar.style.transform = `translate3d(0, 0, 0) scale(${pose.scale})`;
     }
 
-    if (useScrollTimeline) {
-      bindScrollTimeline();
-      window.addEventListener("resize", bindScrollTimeline);
-      window.visualViewport?.addEventListener("resize", bindScrollTimeline);
-      return () => {
-        window.removeEventListener("resize", bindScrollTimeline);
-        window.visualViewport?.removeEventListener(
-          "resize",
-          bindScrollTimeline,
-        );
-        cancelAnimations();
-        clearInlineMotion();
+    function applyReducedMotion() {
+      cancelAnimations();
+      clearInlineMotion();
+      if (!isHome) return;
+
+      const avatar = homeAvatarRef.current;
+      if (!avatar) return;
+      // Keep the large photo in the hero slot so it stays still and scrolls
+      // with the page instead of docking into the nav.
+      avatar.style.position = "absolute";
+      avatar.style.left = "0px";
+      avatar.style.top = "0px";
+      avatar.style.opacity = "1";
+    }
+
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let teardownMotion = () => {};
+
+    function startMotion() {
+      teardownMotion();
+      teardownMotion = () => {};
+
+      if (prefersReducedMotion()) {
+        applyReducedMotion();
+        teardownMotion = () => {
+          clearInlineMotion();
+        };
+        return;
+      }
+
+      if (useScrollTimeline) {
+        bindScrollTimeline();
+        window.addEventListener("resize", bindScrollTimeline);
+        window.visualViewport?.addEventListener("resize", bindScrollTimeline);
+        teardownMotion = () => {
+          window.removeEventListener("resize", bindScrollTimeline);
+          window.visualViewport?.removeEventListener(
+            "resize",
+            bindScrollTimeline,
+          );
+          cancelAnimations();
+          clearInlineMotion();
+        };
+        return;
+      }
+
+      updateFromScroll();
+      window.addEventListener("scroll", updateFromScroll, { passive: true });
+      window.addEventListener("resize", updateFromScroll);
+      teardownMotion = () => {
+        window.removeEventListener("scroll", updateFromScroll);
+        window.removeEventListener("resize", updateFromScroll);
       };
     }
 
-    updateFromScroll();
-    window.addEventListener("scroll", updateFromScroll, { passive: true });
-    window.addEventListener("resize", updateFromScroll);
+    startMotion();
+    motionQuery.addEventListener("change", startMotion);
     return () => {
-      window.removeEventListener("scroll", updateFromScroll);
-      window.removeEventListener("resize", updateFromScroll);
+      motionQuery.removeEventListener("change", startMotion);
+      teardownMotion();
     };
   }, [isHome]);
 
