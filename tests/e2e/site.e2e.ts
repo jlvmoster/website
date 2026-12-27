@@ -16,6 +16,20 @@ test("about page states the career length", async ({ page }) => {
   ).toBeVisible();
 });
 
+test("about email click copies the address and stays on the page", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/about");
+  await page.locator('a[href="mailto:jalo@moster.dev"]').click();
+  await expect(page.getByText("Copied", { exact: true }).first()).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe("jalo@moster.dev");
+  await expect(page).toHaveURL(/\/about$/);
+});
+
 test("hero copy renders verbatim", async ({ page }) => {
   await page.goto("/");
   await expect(
