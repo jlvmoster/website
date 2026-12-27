@@ -7,14 +7,15 @@ on:
   pull_request_review:
     types: [submitted, dismissed]
 
-permissions:
-  contents: read
-  pull-requests: read
+permissions: {}
 
 jobs:
   high-risk-path-gate:
-    if: github.event_name == 'pull_request' || github.event.pull_request.base.ref == 'qa'
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - name: Verify owner approval on high-risk paths
         env:
@@ -57,3 +58,25 @@ jobs:
           echo "FAIL: high-risk paths touched without repository owner ($REPO_OWNER) approval on head $HEAD_SHA:"
           printf '  - %s\n' "${matched[@]}"
           exit 1
+
+  rerun-on-review:
+    if: github.event_name == 'pull_request_review' && github.event.pull_request.base.ref == 'qa'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      pull-requests: read
+    steps:
+      - name: Re-run PR gate check on review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          run_id="$(gh api "repos/$REPO/actions/workflows/high-risk-path-gate.yml/runs?event=pull_request&head_sha=$HEAD_SHA&per_page=1" --jq '.workflow_runs[0].id // empty')"
+          if [[ -n "$run_id" ]]; then
+            gh api -X POST "repos/$REPO/actions/runs/$run_id/rerun"
+            echo "Triggered rerun of workflow run $run_id for $HEAD_SHA"
+          else
+            echo "No pull_request run found for $HEAD_SHA"
+          fi
