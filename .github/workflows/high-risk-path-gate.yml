@@ -1,0 +1,59 @@
+name: High-risk path gate
+
+on:
+  pull_request:
+    branches: [qa]
+    types: [opened, synchronize, reopened]
+  pull_request_review:
+    types: [submitted, dismissed]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  high-risk-path-gate:
+    if: github.event_name == 'pull_request' || github.event.pull_request.base.ref == 'qa'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify owner approval on high-risk paths
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          REPO_OWNER: ${{ github.repository_owner }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          matched=()
+          while IFS= read -r file; do
+            [[ -z "$file" ]] && continue
+            if [[ "$file" =~ (^|/)\.env\.(example|sample)$ ]]; then
+              continue
+            fi
+            if [[ "$file" =~ ^\.github/workflows/|^(\.github/|docs/)?CODEOWNERS$|(^|/)(auth|security|migrations)/|^drizzle/|(^|/)\.env ]]; then
+              matched+=("$file")
+            fi
+          done < <(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files" --jq '.[].filename')
+
+          if [[ ${#matched[@]} -eq 0 ]]; then
+            echo "PASS: no high-risk paths touched"
+            exit 0
+          fi
+
+          approved="$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/reviews" | jq -rs --arg owner "$REPO_OWNER" --arg sha "$HEAD_SHA" '
+            (add // [])
+            | map(select((.user.login | ascii_downcase) == ($owner | ascii_downcase) and .state != "COMMENTED" and .state != "PENDING"))
+            | last
+            | if . != null and .state == "APPROVED" and .commit_id == $sha then "true" else "false" end
+          ')"
+
+          if [[ "$approved" == "true" ]]; then
+            echo "PASS: repository owner ($REPO_OWNER) approved head $HEAD_SHA for high-risk paths:"
+            printf '  - %s\n' "${matched[@]}"
+            exit 0
+          fi
+
+          echo "FAIL: high-risk paths touched without repository owner ($REPO_OWNER) approval on head $HEAD_SHA:"
+          printf '  - %s\n' "${matched[@]}"
+          exit 1
