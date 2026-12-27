@@ -1,0 +1,82 @@
+name: High-risk path gate
+
+on:
+  pull_request:
+    branches: [qa]
+    types: [opened, synchronize, reopened]
+  pull_request_review:
+    types: [submitted, dismissed]
+
+permissions: {}
+
+jobs:
+  high-risk-path-gate:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Verify owner approval on high-risk paths
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          REPO_OWNER: ${{ github.repository_owner }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          matched=()
+          while IFS= read -r file; do
+            [[ -z "$file" ]] && continue
+            if [[ "$file" =~ (^|/)\.env\.(example|sample)$ ]]; then
+              continue
+            fi
+            if [[ "$file" =~ ^\.github/workflows/|^(\.github/|docs/)?CODEOWNERS$|(^|/)(auth|security|migrations)/|^drizzle/|(^|/)\.env ]]; then
+              matched+=("$file")
+            fi
+          done < <(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files" --jq '.[].filename')
+
+          if [[ ${#matched[@]} -eq 0 ]]; then
+            echo "PASS: no high-risk paths touched"
+            exit 0
+          fi
+
+          approved="$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/reviews" | jq -rs --arg owner "$REPO_OWNER" --arg sha "$HEAD_SHA" '
+            (add // [])
+            | map(select((.user.login | ascii_downcase) == ($owner | ascii_downcase) and .state != "COMMENTED" and .state != "PENDING"))
+            | last
+            | if . != null and .state == "APPROVED" and .commit_id == $sha then "true" else "false" end
+          ')"
+
+          if [[ "$approved" == "true" ]]; then
+            echo "PASS: repository owner ($REPO_OWNER) approved head $HEAD_SHA for high-risk paths:"
+            printf '  - %s\n' "${matched[@]}"
+            exit 0
+          fi
+
+          echo "FAIL: high-risk paths touched without repository owner ($REPO_OWNER) approval on head $HEAD_SHA:"
+          printf '  - %s\n' "${matched[@]}"
+          exit 1
+
+  rerun-on-review:
+    if: github.event_name == 'pull_request_review' && github.event.pull_request.base.ref == 'qa'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      pull-requests: read
+    steps:
+      - name: Re-run PR gate check on review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          run_id="$(gh api "repos/$REPO/actions/workflows/high-risk-path-gate.yml/runs?event=pull_request&head_sha=$HEAD_SHA&per_page=1" --jq '.workflow_runs[0].id // empty')"
+          if [[ -n "$run_id" ]]; then
+            gh api -X POST "repos/$REPO/actions/runs/$run_id/rerun"
+            echo "Triggered rerun of workflow run $run_id for $HEAD_SHA"
+          else
+            echo "No pull_request run found for $HEAD_SHA"
+          fi
