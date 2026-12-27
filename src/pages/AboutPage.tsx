@@ -161,9 +161,17 @@ export function AboutPage() {
               Engineering, 2019).
             </p>
             <p>
-              Outside of work I'm into competitive sports — basketball, disc
-              golf, pickleball — and unwind with vinyl records and pursuing the
-              perfect latte (and the latte art that comes with it).
+              Outside of work I'm into basketball, golf, and pickleball, and
+              unwind with vinyl records and pursuing the perfect latte (and the
+              latte art that comes with it).
+            </p>
+            <p>
+              I'm starting golf from the ground up — outdoor rounds while I dial
+              in my swing, tee shots, and putting. I track those rounds and mix
+              in data-driven indoor practice: a home bay with a Rapsodo MLM2PRO
+              launch monitor and hitting net, plus simulator sessions on
+              Uneekor. In the bag: Callaway Elyte driver and woods, Paradym Ai
+              Smoke irons, and an Odyssey Ai-ONE putter.
             </p>
           </div>
         </div>

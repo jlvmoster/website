@@ -90,6 +90,11 @@ test("AboutPage renders the career length", () => {
   expect(html).toContain("mailto:jalo@moster.dev");
   expect(html).toContain("I usually reply within two days");
   expect(html).toContain('aria-live="polite"');
+  expect(html).toContain("basketball, golf, and pickleball");
+  expect(html).toContain("starting golf from the ground up");
+  expect(html).toContain("Rapsodo MLM2PRO");
+  expect(html).toContain("Odyssey Ai-ONE putter");
+  expect(html).not.toContain("disc golf");
 });
 
 test("article detail renders dek, datetime, reading time, and the newer article", () => {
