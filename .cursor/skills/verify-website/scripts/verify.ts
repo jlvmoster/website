@@ -19,8 +19,18 @@ const STATE_DIR = join(ROOT, "test-results/verify-website/.run");
 const STATE = join(STATE_DIR, "state.json");
 // test-results/ is already gitignored, so evidence never reaches git or `biome check`.
 const EVIDENCE_ROOT = join(ROOT, "test-results/verify-website");
-const PORT = Number(process.env.VERIFY_PORT ?? 4317);
-const BASE = `http://127.0.0.1:${PORT}`;
+const DEFAULT_PORT = 4317;
+let PORT = Number(process.env.VERIFY_PORT ?? DEFAULT_PORT);
+let BASE = `http://127.0.0.1:${PORT}`;
+
+function bindPort(port: number) {
+  PORT = port;
+  BASE = `http://127.0.0.1:${PORT}`;
+}
+
+function savedPort(s: State): number {
+  return typeof s.port === "number" ? s.port : PORT;
+}
 
 type State = {
   pid: number;
@@ -32,8 +42,15 @@ type State = {
 };
 
 function sh(cmd: string[]): { out: string; code: number } {
-  const p = Bun.spawnSync(cmd, { cwd: ROOT, stdout: "pipe", stderr: "pipe" });
-  return { out: p.stdout.toString() + p.stderr.toString(), code: p.exitCode };
+  try {
+    const p = Bun.spawnSync(cmd, { cwd: ROOT, stdout: "pipe", stderr: "pipe" });
+    return {
+      out: p.stdout.toString() + p.stderr.toString(),
+      code: p.exitCode ?? 1,
+    };
+  } catch {
+    return { out: "", code: 127 };
+  }
 }
 function loadState(): State {
   if (!existsSync(STATE)) fail("no run state: launch first");
@@ -61,9 +78,13 @@ function ours(s: State, owner: number | null) {
   return owner !== null && descendants(s.pid).includes(owner);
 }
 function portOwner(): number | null {
-  const out = sh(["ss", "-ltnpH", `sport = :${PORT}`]).out;
-  const m = out.match(/pid=(\d+)/);
-  return m ? Number(m[1]) : null;
+  const ss = sh(["ss", "-ltnpH", `sport = :${PORT}`]);
+  const ssPid = ss.out.match(/pid=(\d+)/);
+  if (ssPid) return Number(ssPid[1]);
+  if (ss.code === 0) return null;
+  const lsof = sh(["lsof", "-nP", `-iTCP:${PORT}`, "-sTCP:LISTEN", "-t"]);
+  const pid = Number(lsof.out.trim().split(/\s+/)[0]);
+  return Number.isInteger(pid) && pid > 0 ? pid : null;
 }
 function fail(msg: string): never {
   console.error(`FAIL ${msg}`);
@@ -123,6 +144,7 @@ async function launch() {
 
 async function doctor() {
   const s = loadState();
+  bindPort(savedPort(s));
   const problems: string[] = [];
   if (!alive(s.pid)) problems.push(`recorded pid ${s.pid} is not running`);
   const owner = portOwner();
@@ -594,6 +616,7 @@ const features: Record<string, (c: Ctx) => Promise<void>> = {
 
 async function drive(which: string) {
   const s = loadState();
+  bindPort(savedPort(s));
   const names = which === "all" ? Object.keys(features) : [which];
   for (const n of names)
     if (!features[n])
@@ -668,6 +691,7 @@ async function cleanup() {
     return;
   }
   const s = JSON.parse(readFileSync(STATE, "utf8")) as State;
+  bindPort(savedPort(s));
   if (alive(s.pid)) {
     const owner = portOwner();
     if (owner !== null && !ours(s, owner))
