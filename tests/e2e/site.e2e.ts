@@ -682,6 +682,74 @@ test("unknown project slug uses the site not-found page", async ({ page }) => {
   await expect(page).toHaveTitle(/^Not found — Jalo Moster$/);
 });
 
+test("article list dates keep a clear gap from titles", async ({ page }) => {
+  async function measureRows() {
+    return page.evaluate(() => {
+      function textRect(el: Element) {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return range.getBoundingClientRect();
+      }
+
+      return [...document.querySelectorAll("article")].map((article) => {
+        const date = [...article.querySelectorAll("time")].find(
+          (el) => getComputedStyle(el).display !== "none",
+        );
+        const title = article.querySelector("h2");
+        if (!date || !title) {
+          throw new Error("article row is missing a date or title");
+        }
+        const dateText = textRect(date);
+        const titleBox = title.getBoundingClientRect();
+        return {
+          date: date.textContent?.trim() ?? "",
+          dateHeight: dateText.height,
+          dateLeft: dateText.left,
+          titleLeft: titleBox.left,
+          titleTop: titleBox.top,
+          dateTop: dateText.top,
+          gap: titleBox.left - dateText.right,
+          stacked: dateText.bottom <= titleBox.top + 1,
+        };
+      });
+    });
+  }
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/articles");
+  await expect(
+    page.getByRole("heading", {
+      name: "Building a trustworthy LLM Wiki: layers, roles, and human-gated learnings",
+    }),
+  ).toBeVisible();
+
+  const desktop = await measureRows();
+  expect(desktop.length).toBeGreaterThanOrEqual(3);
+  const titleLeft = desktop[0]?.titleLeft ?? 0;
+  const dateLeft = desktop[0]?.dateLeft ?? 0;
+  for (const row of desktop) {
+    expect(row.dateHeight).toBeLessThan(28);
+    expect(row.gap).toBeGreaterThanOrEqual(16);
+    expect(Math.abs(row.titleLeft - titleLeft)).toBeLessThanOrEqual(1);
+    expect(Math.abs(row.dateLeft - dateLeft)).toBeLessThanOrEqual(1);
+    expect(Math.abs(row.dateTop - row.titleTop)).toBeLessThanOrEqual(6);
+  }
+
+  await page.setViewportSize({ width: 768, height: 900 });
+  const tablet = await measureRows();
+  for (const row of tablet) {
+    expect(row.dateHeight).toBeLessThan(28);
+    expect(row.gap).toBeGreaterThanOrEqual(16);
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobile = await measureRows();
+  for (const row of mobile) {
+    expect(row.dateHeight).toBeLessThan(28);
+    expect(row.stacked).toBe(true);
+  }
+});
+
 test("article card navigates without a full document reload", async ({
   page,
 }) => {
