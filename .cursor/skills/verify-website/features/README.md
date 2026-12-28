@@ -4,8 +4,8 @@ This directory is the maintained source for verifying the user-facing behavior o
 
 ## Baseline preconditions
 
-- Launch the built site at `http://127.0.0.1:4317` with `bun .cursor/skills/verify-website/scripts/verify.ts launch`.
-- Run `bun .cursor/skills/verify-website/scripts/verify.ts doctor` and require `DOCTOR OK` with the expected PID, port, and SHA.
+- Launch the built site with `bun .cursor/skills/verify-website/scripts/verify.ts launch`. It listens on `VERIFY_PORT` when set, otherwise `4317`, at `http://127.0.0.1:<port>`.
+- Run `bun .cursor/skills/verify-website/scripts/verify.ts doctor` and require `DOCTOR OK` with the expected PID, saved port, and SHA.
 - Never drive an instance that this verification run did not start. Ports 3000 (dev) and 4173 (default preview) may belong to someone else.
 
 ## Driving conventions

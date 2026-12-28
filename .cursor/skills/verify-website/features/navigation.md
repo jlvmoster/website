@@ -20,7 +20,7 @@ Navigation lets a visitor move between the home page, About, Articles, Projects,
 
 Preconditions:
 
-- `doctor` reports `DOCTOR OK` at `http://127.0.0.1:4317`.
+- `doctor` reports `DOCTOR OK` at the launched `http://127.0.0.1:<port>` URL.
 - Viewport is 1280x800 so the desktop header links are visible.
 
 - **Home loads.** Open `/`. Run `bun .cursor/skills/verify-website/scripts/verify.ts drive navigation`. The `h1` reads `Jalo Moster`.
