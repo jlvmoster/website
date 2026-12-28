@@ -5,15 +5,15 @@ import { formatDate } from "../lib/formatDate";
 
 function Article({ article }: { article: ArticleWithSlug }) {
   return (
-    <article className="md:grid md:grid-cols-4 md:items-baseline">
-      <Card className="md:col-span-3">
+    <article className="md:grid md:grid-cols-[minmax(11rem,max-content)_minmax(0,1fr)] md:items-baseline md:gap-x-6">
+      <Card>
         <Card.Title href={`/articles/${article.slug}`}>
           {article.title}
         </Card.Title>
         <Card.Eyebrow
           as="time"
           dateTime={article.date}
-          className="md:hidden"
+          className="whitespace-nowrap md:hidden"
           decorate
           tone="accent"
         >
@@ -25,7 +25,7 @@ function Article({ article }: { article: ArticleWithSlug }) {
       <Card.Eyebrow
         as="time"
         dateTime={article.date}
-        className="mt-1 hidden md:block"
+        className="hidden whitespace-nowrap md:block"
         tone="accent"
       >
         {formatDate(article.date)}
