@@ -17,10 +17,10 @@ Prerequisites: `bun install --frozen-lockfile` and, once per machine, `bun run s
 bun .cursor/skills/verify-website/scripts/verify.ts launch
 ```
 
-- Runs `bun run build`, then starts `bun ./scripts/preview.ts` with `PORT=4317` (override with `VERIFY_PORT`) in the background.
-- Records the spawned PID, port, `git rev-parse HEAD`, and run id in `test-results/verify-website/.run/state.json`.
-- Waits until `GET http://127.0.0.1:4317/` returns 200, then prints `LAUNCHED pid=... url=... sha=...` and `EVIDENCE <dir>`.
-- Refuses to start if a recorded instance is still alive, or if port 4317 is owned by a process this run did not start. Pick another `VERIFY_PORT` in that case; never stop someone else's server.
+- Runs `bun run build`, then starts `bun ./scripts/preview.ts` on `VERIFY_PORT` when set, otherwise port `4317`, in the background.
+- Records the spawned PID, chosen port, `git rev-parse HEAD`, and run id in `test-results/verify-website/.run/state.json`.
+- Waits until `GET http://127.0.0.1:<port>/` returns 200 on that saved port, then prints `LAUNCHED pid=... url=... sha=...` and `EVIDENCE <dir>`.
+- Refuses to start if a recorded instance is still alive, or if the chosen port is owned by a process this run did not start. Pick another `VERIFY_PORT` in that case; never stop someone else's server.
 - No database, auth, or seed data. The site is static content from `src/content/`.
 
 ## Doctor
@@ -29,7 +29,7 @@ bun .cursor/skills/verify-website/scripts/verify.ts launch
 bun .cursor/skills/verify-website/scripts/verify.ts doctor
 ```
 
-Read-only. Passes only when the recorded PID is alive, port 4317 is owned by that PID or one of its children (`bun` on some machines is a shell wrapper that starts `bun.exe` as a child), HEAD still equals the launched SHA, `/`, `/about`, and `/articles/hello-world` return 200, `/nope-verify` returns 404, and `/About` returns 308. Uncommitted changes under `src/`, `scripts/`, or `vercel.json` are printed as a note, not a failure, because the build under test includes them. Relaunch after editing source so the build is fresh.
+Read-only. Passes only when the recorded PID is alive, the saved port from state (falling back to `VERIFY_PORT` or `4317`) is owned by that PID or one of its children (`bun` on some machines is a shell wrapper that starts `bun.exe` as a child), HEAD still equals the launched SHA, `/`, `/about`, and `/articles/hello-world` return 200, `/nope-verify` returns 404, and `/About` returns 308. Uncommitted changes under `src/`, `scripts/`, or `vercel.json` are printed as a note, not a failure, because the build under test includes them. Relaunch after editing source so the build is fresh.
 
 ## Drive
 
