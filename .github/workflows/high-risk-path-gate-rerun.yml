@@ -1,0 +1,33 @@
+name: High-risk path gate rerun
+
+on:
+  pull_request_review:
+    types: [submitted, dismissed]
+
+permissions: {}
+
+jobs:
+  rerun-on-review:
+    if: github.event.pull_request.base.ref == 'qa'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      pull-requests: read
+    steps:
+      - name: Re-run failed PR gate checks on review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          failed_ids="$(gh api "repos/$REPO/actions/workflows/high-risk-path-gate.yml/runs?event=pull_request&head_sha=$HEAD_SHA&per_page=10" --jq '.workflow_runs[] | select(.conclusion == "failure") | .id')"
+          if [[ -z "$failed_ids" ]]; then
+            echo "No failed pull_request runs found for $HEAD_SHA"
+            exit 0
+          fi
+          while IFS= read -r run_id; do
+            [[ -z "$run_id" ]] && continue
+            gh api -X POST "repos/$REPO/actions/runs/$run_id/rerun"
+            echo "Triggered rerun of workflow run $run_id for $HEAD_SHA"
+          done <<< "$failed_ids"
