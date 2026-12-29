@@ -1,6 +1,6 @@
 ## Git workflow
 
-This repo uses `rules/gitflow/skullcandy.md` from `jlvmoster/mosterrules`. Feature branches are cut from `qa` and pull requests target `qa`. Releases are a `qa` -> `master` pull request.
+This repo uses `rules/gitflow/skullcandy.md` from `mosterful/mosterrules`. Feature branches are cut from `qa` and pull requests target `qa`. Releases are a `qa` -> `master` pull request.
 
 Push your branch, then run `scripts/open-pr.sh <branch> qa "<title>" "<body>"`. Don't use Cursor's create-PR action.
 

@@ -93,4 +93,4 @@ bun $V launch && bun $V doctor && bun $V drive all; bun $V cleanup
 
 ## Relationship to existing checks
 
-`bun run check`, `bun test`, `bun run test:e2e` (39 dev-server tests, including the About email-copy flow), and `bun run test:e2e:built` (18 built tests) stay the gate. This skill adds a per-change, evidence-producing drive of the mapped features, including header active state, mobile-menu close paths, About contact links, and neighbor navigation. Production-only checks (security headers) remain with `bun run test:e2e:production`.
+`bun run check`, `bun test`, `bun run test:e2e` (40 dev-server tests, including the About email-copy flow), and `bun run test:e2e:built` (18 built tests) stay the gate. This skill adds a per-change, evidence-producing drive of the mapped features, including header active state, mobile-menu close paths, About contact links, and neighbor navigation. Production-only checks (security headers) remain with `bun run test:e2e:production`.
