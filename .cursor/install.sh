@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Checksum-pinned Bun for Cloud Agent VMs, then deps, browsers, skills, and Semble.
-# Checksums are the bun-v1.4.5 release SHASUMS256.txt entries for these zips.
+# Checksums are the bun-v1.5.0 release SHASUMS256.txt entries for these zips.
 # uv checksum is the GitHub release uv-x86_64-unknown-linux-gnu.tar.gz.sha256.
 set -euo pipefail
 
-BUN_VERSION=1.4.5
+BUN_VERSION=1.5.0
 SEMBLE_VERSION=0.9.2
 UV_VERSION=0.14.0
 UV_SHA256=5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9
@@ -26,10 +26,10 @@ fi
 
 case "$target" in
   linux-x64)
-    sha256="94559b3b528995a49452f9f2404cec74f2efd7d06e0a000a8cd214b02c3666eb"
+    sha256="a88270d43012c3dd0bf41f1977af753851c383b179c889ae1dba822c43533b8e"
     ;;
   linux-x64-baseline)
-    sha256="dcb23a18a1c2fff12d57bcef696dbbb42eb67fde29f43816ecb595459a24c463"
+    sha256="95e57eecbe15d4570b0353bad0e9eee33656c8a4e533aee867781adbe2da701d"
     ;;
 esac
 
