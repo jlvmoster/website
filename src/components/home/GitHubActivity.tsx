@@ -36,6 +36,14 @@ function scrollToLatest(node: HTMLElement) {
   node.scrollLeft = node.scrollWidth;
 }
 
+function maxScroll(node: HTMLElement) {
+  return node.scrollWidth - node.clientWidth;
+}
+
+function atLatest(node: HTMLElement) {
+  return maxScroll(node) - node.scrollLeft <= 1;
+}
+
 // Month names overflow their 10px week columns, so a clipped label can only be
 // detected from the painted text box. CSS cannot hide that overflow by itself.
 function syncMonthLabels(node: HTMLElement) {
@@ -127,6 +135,7 @@ function ActivityHeading() {
 
 export function ContributionGraph({ data }: { data: Contributions }) {
   const scroller = useRef<HTMLElement>(null);
+  const intent = useRef({ pinnedToLatest: true, savedScrollLeft: 0 });
   const weeks = groupWeeks(data.days);
   const first = data.days[0]?.date;
   const last = data.days[data.days.length - 1]?.date;
@@ -140,9 +149,48 @@ export function ContributionGraph({ data }: { data: Contributions }) {
     if (!node) return;
     scrollToLatest(node);
     syncMonthLabels(node);
-    const onScroll = () => syncMonthLabels(node);
+    intent.current = { pinnedToLatest: true, savedScrollLeft: node.scrollLeft };
+
+    // Keep the visitor's last real scroll. A resize can clamp scrollLeft to the
+    // new maximum and fire scroll; that clamp is not a choice of newest weeks.
+    let lastMax = maxScroll(node);
+    let holdIntent = false;
+    let heldScrollLeft = node.scrollLeft;
+
+    const rememberVisitorScroll = () => {
+      intent.current.savedScrollLeft = node.scrollLeft;
+      intent.current.pinnedToLatest = atLatest(node);
+      heldScrollLeft = intent.current.savedScrollLeft;
+    };
+
+    const onScroll = () => {
+      syncMonthLabels(node);
+      if (Math.abs(maxScroll(node) - lastMax) > 0.5) return;
+      if (holdIntent && Math.abs(node.scrollLeft - heldScrollLeft) <= 1) return;
+      holdIntent = false;
+      rememberVisitorScroll();
+    };
+
+    const onResize = () => {
+      const currentMax = maxScroll(node);
+      if (Math.abs(currentMax - lastMax) > 0.5) {
+        if (intent.current.pinnedToLatest) scrollToLatest(node);
+        else
+          node.scrollLeft = Math.min(
+            intent.current.savedScrollLeft,
+            Math.max(0, currentMax),
+          );
+        lastMax = currentMax;
+        holdIntent = true;
+        heldScrollLeft = node.scrollLeft;
+        if (intent.current.pinnedToLatest)
+          intent.current.savedScrollLeft = node.scrollLeft;
+      }
+      syncMonthLabels(node);
+    };
+
     node.addEventListener("scroll", onScroll);
-    const resize = new ResizeObserver(onScroll);
+    const resize = new ResizeObserver(onResize);
     resize.observe(node);
     return () => {
       node.removeEventListener("scroll", onScroll);
@@ -188,7 +236,11 @@ export function ContributionGraph({ data }: { data: Contributions }) {
               } else if (event.key === "End") {
                 event.preventDefault();
                 scrollToLatest(node);
+              } else {
+                return;
               }
+              intent.current.savedScrollLeft = node.scrollLeft;
+              intent.current.pinnedToLatest = atLatest(node);
             }}
           >
             <div className="flex min-w-full flex-col lg:w-full">

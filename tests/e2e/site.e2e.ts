@@ -5,12 +5,21 @@ import {
   delayContributions,
   expectGraphAbsent,
   expectGraphVisible,
+  expectMonthLabelsIntact,
+  expectNewestWeeks,
   failContributions,
   focusOutlineBox,
+  graphScroll,
+  LANDSCAPE,
   lastWeekRightEdge,
   leftmostVisibleMonthWeeks,
   malformedContributions,
   monthLabelVisibility,
+  openGraphAt,
+  PORTRAIT,
+  rotateGraph,
+  scrollGraphToward,
+  scrollGraphWithKeys,
   stubContributions,
   stubContributionsPayload,
   weekdayAlignment,
@@ -1439,6 +1448,97 @@ test("GitHub graph tap leaves no outline and Tab shows an unclipped outline", as
       ),
     )
     .toBeLessThanOrEqual(1);
+});
+
+test("GitHub graph keeps the newest weeks after rotating to landscape and back", async ({
+  page,
+}) => {
+  await openGraphAt(page, PORTRAIT);
+  await rotateGraph(page, LANDSCAPE);
+  await expectNewestWeeks(page);
+  await rotateGraph(page, PORTRAIT);
+  await expectNewestWeeks(page);
+
+  await openGraphAt(page, LANDSCAPE);
+  await rotateGraph(page, PORTRAIT);
+  await expectNewestWeeks(page);
+  await rotateGraph(page, LANDSCAPE);
+  await expectNewestWeeks(page);
+});
+
+test("GitHub graph keeps earlier weeks after rotation, including a clamped middle", async ({
+  page,
+}) => {
+  await openGraphAt(page, PORTRAIT);
+
+  const middle = await scrollGraphToward(page, 200);
+  expect(middle.scrollLeft).toBeGreaterThan(150);
+  expect(middle.scrollLeft).toBeLessThan(250);
+  await rotateGraph(page, LANDSCAPE);
+  await rotateGraph(page, PORTRAIT);
+  const middleBack = await graphScroll(page);
+  expect(middleBack.max - middleBack.scrollLeft).toBeGreaterThan(1);
+  expect(
+    Math.abs(middleBack.scrollLeft - middle.scrollLeft),
+  ).toBeLessThanOrEqual(24);
+
+  await openGraphAt(page, PORTRAIT);
+  const near = await scrollGraphToward(page, 100);
+  expect(near.scrollLeft).toBeGreaterThan(70);
+  expect(near.scrollLeft).toBeLessThan(130);
+  await rotateGraph(page, LANDSCAPE);
+  await rotateGraph(page, PORTRAIT);
+  const nearBack = await graphScroll(page);
+  expect(nearBack.max - nearBack.scrollLeft).toBeGreaterThan(1);
+  expect(Math.abs(nearBack.scrollLeft - near.scrollLeft)).toBeLessThanOrEqual(
+    24,
+  );
+
+  await openGraphAt(page, PORTRAIT);
+  await scrollGraphWithKeys(page, "Home");
+  await expect
+    .poll(() => graphScroll(page).then((pos) => pos.scrollLeft))
+    .toBe(0);
+  await rotateGraph(page, LANDSCAPE);
+  await expect
+    .poll(() => graphScroll(page).then((pos) => pos.scrollLeft))
+    .toBe(0);
+  await rotateGraph(page, PORTRAIT);
+  await expect
+    .poll(() => graphScroll(page).then((pos) => pos.scrollLeft))
+    .toBe(0);
+});
+
+test("GitHub graph treats a real scroll after rotation as the visitor's choice", async ({
+  page,
+}) => {
+  await openGraphAt(page, PORTRAIT);
+  await scrollGraphToward(page, 200);
+  await rotateGraph(page, LANDSCAPE);
+  await scrollGraphWithKeys(page, "Home");
+  await expect
+    .poll(() => graphScroll(page).then((pos) => pos.scrollLeft))
+    .toBe(0);
+  await scrollGraphWithKeys(page, "End");
+  await expectNewestWeeks(page);
+  await rotateGraph(page, PORTRAIT);
+  await expectNewestWeeks(page);
+  await rotateGraph(page, LANDSCAPE);
+  await expectNewestWeeks(page);
+});
+
+test("GitHub month labels stay intact after rotating the wall", async ({
+  page,
+}) => {
+  await openGraphAt(page, PORTRAIT);
+  await rotateGraph(page, LANDSCAPE);
+  await expectMonthLabelsIntact(page);
+  await scrollGraphWithKeys(page, "Home");
+  await expectMonthLabelsIntact(page);
+  await rotateGraph(page, PORTRAIT);
+  await expectMonthLabelsIntact(page);
+  await scrollGraphWithKeys(page, "End");
+  await expectMonthLabelsIntact(page);
 });
 
 test("GitHub graph legend uses distinct shades in light and dark", async ({

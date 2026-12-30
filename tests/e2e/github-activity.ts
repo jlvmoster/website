@@ -127,6 +127,9 @@ export async function monthLabelVisibility(page: Page) {
         clipped: shown
           .filter((label) => !label.fullyVisible)
           .map((label) => label.text),
+        missing: labels
+          .filter((label) => label.fullyVisible && label.hidden)
+          .map((label) => label.text),
         bounds: { left: bounds.left, right: bounds.right },
       };
     },
@@ -328,6 +331,110 @@ export async function lastWeekRightEdge(page: Page) {
     };
   });
 }
+
+export async function graphScroll(page: Page) {
+  return page.evaluate((GRAPH) => {
+    const node = document.querySelector(GRAPH);
+    if (!(node instanceof HTMLElement)) throw new Error("graph markup");
+    return {
+      scrollLeft: node.scrollLeft,
+      max: node.scrollWidth - node.clientWidth,
+    };
+  }, GRAPH);
+}
+
+export async function expectNewestWeeks(page: Page) {
+  await expect
+    .poll(async () => {
+      const pos = await graphScroll(page);
+      return pos.max - pos.scrollLeft;
+    })
+    .toBeLessThanOrEqual(1);
+}
+
+export async function expectMonthLabelsIntact(page: Page) {
+  await expect
+    .poll(async () => {
+      const labels = await monthLabelVisibility(page);
+      return [...labels.clipped, ...labels.missing];
+    })
+    .toEqual([]);
+  const labels = await monthLabelVisibility(page);
+  expect(labels.shown.length).toBeGreaterThan(0);
+}
+
+export function graphRegion(page: Page) {
+  return page.getByRole("region", {
+    name: "GitHub contribution graph, scroll for earlier weeks",
+  });
+}
+
+const PORTRAIT = { width: 390, height: 844 };
+const LANDSCAPE = { width: 844, height: 390 };
+
+export async function rotateGraph(
+  page: Page,
+  size: { width: number; height: number },
+) {
+  await page.setViewportSize(size);
+  await expectGraphVisible(page);
+  await expectMonthLabelsIntact(page);
+}
+
+export async function openGraphAt(
+  page: Page,
+  size: { width: number; height: number },
+) {
+  await page.unroute("**/api/contributions");
+  await stubContributions(page);
+  await page.setViewportSize(size);
+  await page.goto("/");
+  await expectGraphVisible(page);
+  await expectNewestWeeks(page);
+  await expectMonthLabelsIntact(page);
+}
+
+async function waitForScrollSettle(page: Page) {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      }),
+  );
+}
+
+export async function scrollGraphWithKeys(
+  page: Page,
+  key: "Home" | "End" | "ArrowLeft" | "ArrowRight",
+  times = 1,
+) {
+  const region = graphRegion(page);
+  await region.focus();
+  for (let i = 0; i < times; i += 1) {
+    await page.keyboard.press(key);
+  }
+  await waitForScrollSettle(page);
+}
+
+export async function scrollGraphToward(page: Page, target: number) {
+  const region = graphRegion(page);
+  await region.focus();
+  for (let i = 0; i < 20; i += 1) {
+    const pos = await graphScroll(page);
+    if (Math.abs(pos.scrollLeft - target) <= 24) return pos;
+    const before = pos.scrollLeft;
+    await page.keyboard.press(
+      pos.scrollLeft > target ? "ArrowLeft" : "ArrowRight",
+    );
+    await expect
+      .poll(async () => (await graphScroll(page)).scrollLeft)
+      .not.toBe(before);
+  }
+  await waitForScrollSettle(page);
+  return graphScroll(page);
+}
+
+export { LANDSCAPE, PORTRAIT };
 
 export async function expectGraphAbsent(page: Page) {
   await expect(
