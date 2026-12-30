@@ -1,0 +1,26 @@
+name: Master head gate
+
+on:
+  pull_request:
+    branches: [master]
+    types: [opened, synchronize, reopened, edited]
+
+permissions: {}
+
+jobs:
+  master-head-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require head qa in this repository
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [[ "$HEAD_REF" == "qa" && -n "$HEAD_REPO" && "$HEAD_REPO" == "$BASE_REPO" ]]; then
+            echo "PASS: head is qa in $BASE_REPO"
+            exit 0
+          fi
+          echo "FAIL: master accepts only qa from $BASE_REPO (head=$HEAD_REPO:$HEAD_REF)"
+          exit 1
