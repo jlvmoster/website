@@ -10,6 +10,7 @@ jobs:
   rerun-on-review:
     if: github.event.pull_request.base.ref == 'qa' && github.event.review.user.login == github.repository_owner
     runs-on: ubuntu-latest
+    timeout-minutes: 6
     permissions:
       actions: write
       pull-requests: read
@@ -20,19 +21,89 @@ jobs:
           REPO: ${{ github.repository }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           REVIEW_STATE: ${{ github.event.review.state }}
+          WAIT_LIMIT_SECONDS: 300
+          POLL_SECONDS: 10
         run: |
           set -euo pipefail
-          jq_filter='.workflow_runs[] | select(.conclusion == "failure") | .id'
-          if [[ "$REVIEW_STATE" == "dismissed" || "$REVIEW_STATE" == "changes_requested" ]]; then
-            jq_filter='.workflow_runs[] | select(.conclusion == "failure" or .conclusion == "success") | .id'
-          fi
-          rerun_ids="$(gh api "repos/$REPO/actions/workflows/high-risk-path-gate.yml/runs?event=pull_request&head_sha=$HEAD_SHA&per_page=10" --jq "$jq_filter")"
-          if [[ -z "$rerun_ids" ]]; then
-            echo "No pull_request runs to rerun found for $HEAD_SHA"
-            exit 0
-          fi
-          while IFS= read -r run_id; do
-            [[ -z "$run_id" ]] && continue
-            gh api -X POST "repos/$REPO/actions/runs/$run_id/rerun"
-            echo "Triggered rerun of workflow run $run_id for $HEAD_SHA"
-          done <<< "$rerun_ids"
+          accepted_ids=""
+          last_error=""
+          SECONDS=0
+
+          fail_timeout() {
+            echo "FAIL: timed out after ${WAIT_LIMIT_SECONDS}s waiting for high-risk-path-gate runs for $HEAD_SHA"
+            if [[ -n "$last_error" ]]; then
+              echo "Last error: $last_error"
+            fi
+            exit 1
+          }
+
+          wait_or_fail() {
+            if (( SECONDS >= WAIT_LIMIT_SECONDS )); then
+              fail_timeout
+            fi
+            remaining=$((WAIT_LIMIT_SECONDS - SECONDS))
+            if (( remaining < POLL_SECONDS )); then
+              sleep "$remaining"
+            else
+              sleep "$POLL_SECONDS"
+            fi
+          }
+
+          already_accepted() {
+            local id="$1"
+            [[ " ${accepted_ids} " == *" ${id} "* ]]
+          }
+
+          while true; do
+            runs_json="$(gh api "repos/$REPO/actions/workflows/high-risk-path-gate.yml/runs?event=pull_request&head_sha=$HEAD_SHA&per_page=100")"
+            unfinished="$(printf '%s\n' "$runs_json" | jq '[.workflow_runs[] | select(.status != "completed")] | length')"
+            if [[ "$unfinished" -gt 0 ]]; then
+              wait_or_fail
+              continue
+            fi
+
+            jq_filter='.workflow_runs[] | select(.conclusion == "failure") | .id'
+            if [[ "$REVIEW_STATE" == "dismissed" || "$REVIEW_STATE" == "changes_requested" ]]; then
+              jq_filter='.workflow_runs[] | select(.conclusion == "failure" or .conclusion == "success") | .id'
+            fi
+            rerun_ids="$(printf '%s\n' "$runs_json" | jq -r "$jq_filter")"
+
+            pending_ids=""
+            if [[ -n "$rerun_ids" ]]; then
+              while IFS= read -r run_id; do
+                [[ -z "$run_id" ]] && continue
+                if already_accepted "$run_id"; then
+                  continue
+                fi
+                pending_ids+="${run_id}"$'\n'
+              done <<< "$rerun_ids"
+            fi
+
+            if [[ -z "${pending_ids//[$'\n']/}" ]]; then
+              echo "No pull_request runs to rerun found for $HEAD_SHA"
+              exit 0
+            fi
+
+            refused=0
+            while IFS= read -r run_id; do
+              [[ -z "$run_id" ]] && continue
+              post_out=""
+              if post_out="$(gh api -X POST "repos/$REPO/actions/runs/$run_id/rerun" 2>&1)"; then
+                accepted_ids+=" $run_id"
+                if [[ -n "$post_out" ]]; then
+                  printf '%s\n' "$post_out"
+                fi
+                echo "Triggered rerun of workflow run $run_id for $HEAD_SHA"
+              else
+                printf '%s\n' "$post_out"
+                last_error="$post_out"
+                refused=1
+              fi
+            done <<< "$pending_ids"
+
+            if [[ "$refused" -eq 0 ]]; then
+              exit 0
+            fi
+
+            wait_or_fail
+          done
