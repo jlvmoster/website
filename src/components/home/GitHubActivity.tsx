@@ -165,7 +165,7 @@ export function ContributionGraph({ data }: { data: Contributions }) {
             // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users must focus the overflow area to scroll weeks
             tabIndex={0}
             aria-label="GitHub contribution graph, scroll for earlier weeks"
-            className="w-0 min-w-0 flex-1 overflow-x-auto overscroll-x-contain px-1 pb-1 data-pointer-focus:focus-visible:outline-none"
+            className="w-0 min-w-0 flex-1 overflow-x-auto overscroll-x-contain px-1 pb-1"
             onPointerDown={(event) => {
               event.currentTarget.setAttribute("data-pointer-focus", "");
             }}
@@ -173,6 +173,7 @@ export function ContributionGraph({ data }: { data: Contributions }) {
               event.currentTarget.removeAttribute("data-pointer-focus");
             }}
             onKeyDown={(event) => {
+              event.currentTarget.removeAttribute("data-pointer-focus");
               const node = scroller.current;
               if (!node) return;
               if (event.key === "ArrowRight") {

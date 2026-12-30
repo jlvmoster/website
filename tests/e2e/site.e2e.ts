@@ -1344,6 +1344,7 @@ test("GitHub month labels are fully visible or hidden at phone sizes", async ({
     });
     await region.evaluate((node) => {
       node.scrollLeft = 0;
+      node.dispatchEvent(new Event("scroll"));
     });
     const oldest = await monthLabelVisibility(page);
     expect(oldest.clipped, `${size.width}x${size.height} oldest`).toEqual([]);
@@ -1398,6 +1399,16 @@ test("GitHub graph tap leaves no outline and Tab shows an unclipped outline", as
   const afterClick = await focusOutlineBox(page);
   expect(afterClick.focused).toBe(true);
   expect(afterClick.outlineStyle).toBe("none");
+
+  await page.keyboard.press("ArrowLeft");
+  const afterArrow = await focusOutlineBox(page);
+  expect(afterArrow.focused).toBe(true);
+  expect(afterArrow.outlineStyle).toBe("solid");
+  expect(afterArrow.outlineWidth).toBe("2px");
+  await region.click();
+  const afterSecondClick = await focusOutlineBox(page);
+  expect(afterSecondClick.focused).toBe(true);
+  expect(afterSecondClick.outlineStyle).toBe("none");
 
   await page.evaluate(() => {
     (document.activeElement as HTMLElement | null)?.blur();
