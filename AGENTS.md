@@ -4,6 +4,8 @@ This repo uses `rules/gitflow/skullcandy.md` from `mosterful/mosterrules`. Featu
 
 Push your branch, then run `scripts/open-pr.sh <branch> qa "<title>" "<body>"`. Don't use Cursor's create-PR action.
 
+Every PR names its JALO issue key in the title or body (e.g. `JALO-123`); nightly-audit fixes name the issue they came from, or `JALO-none (nightly audit)` when there isn't one.
+
 `MOSTER_DEV_APP_ID` and `MOSTER_DEV_PRIVATE_KEY_B64` must be set.
 
 ## Architecture decisions

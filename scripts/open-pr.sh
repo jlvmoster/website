@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Open a pull request as the moster-dev GitHub App.
 # Usage: scripts/open-pr.sh <head> <base> <title> [body]
+# <body> must start with `Linear: JALO-<n>` (or `Linear: JALO-none (nightly audit)`).
 set -euo pipefail
 set +x
 
 usage() {
-  echo "usage: $0 <head> <base> <title> [body]" >&2
+  echo "usage: $0 <head> <base> <title> [body]  # body must start with Linear: JALO-<n>" >&2
   exit 2
 }
 
