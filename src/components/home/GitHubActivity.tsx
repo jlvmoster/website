@@ -239,7 +239,7 @@ function GraphPlaceholder() {
       <ActivityHeading />
       <div className="mt-3 max-w-full overflow-hidden rounded-2xl border border-zinc-100 bg-zinc-50/40 p-3 sm:p-4 dark:border-zinc-700/40 dark:bg-zinc-800/20">
         <p className="text-sm font-semibold text-zinc-800 dark:text-zinc-100">
-          0 contributions in the last year
+          1,690 contributions in the last year
         </p>
         <div className="mt-3 flex min-w-0 max-w-full gap-2 overflow-visible">
           <WeekdayLabels />
