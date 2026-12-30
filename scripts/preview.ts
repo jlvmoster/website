@@ -1,5 +1,6 @@
 import { stat } from "node:fs/promises";
 import { lowercaseCanonicalLocation } from "../src/lib/canonicalPath";
+import { contributionsResponse } from "./contributions-route";
 
 // Files in dist/ win (Vercel checks the filesystem before rewrites).
 // With cleanUrls off and trailingSlash false, /dir serves dist/dir/index.html.
@@ -121,6 +122,9 @@ const server = Bun.serve({
   async fetch(req) {
     const url = new URL(req.url);
     const { pathname } = url;
+    if (pathname === "/api/contributions") {
+      return contributionsResponse(req);
+    }
     // Same rule as vercel.json trailingSlash: false. `/` is unchanged.
     if (
       config.trailingSlash === false &&

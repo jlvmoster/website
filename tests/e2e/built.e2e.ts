@@ -1,6 +1,15 @@
 import { expect, test } from "@playwright/test";
 import { metaForPathname } from "../../src/lib/siteMeta";
 import { expectLowercaseCanonicalRedirects } from "./canonical-redirects";
+import {
+  expectGraphAbsent,
+  expectGraphVisible,
+  failContributions,
+  lastWeekRightEdge,
+  malformedContributions,
+  stubContributions,
+  weekdayAlignment,
+} from "./github-activity";
 import { expectMobileMenuAboveAvatar } from "./mobile-menu-stack";
 import { expectThemeColorFollowsTheme } from "./theme-color";
 
@@ -588,4 +597,69 @@ test("mixed-case canonical routes 308 to the lowercase slashless URL", async ({
   request,
 }) => {
   await expectLowercaseCanonicalRedirects(request);
+});
+
+test("built home shows the GitHub contribution graph from stubbed data", async ({
+  page,
+}) => {
+  await stubContributions(page);
+  await page.goto("/");
+  await expectGraphVisible(page);
+});
+
+test("built home hides the GitHub graph when the request fails", async ({
+  page,
+}) => {
+  await failContributions(page);
+  await page.goto("/");
+  await expectGraphAbsent(page);
+});
+
+test("built home hides the GitHub graph when the payload is malformed", async ({
+  page,
+}) => {
+  await malformedContributions(page);
+  await page.goto("/");
+  await expectGraphAbsent(page);
+});
+
+test("built GitHub weekday labels line up with their rows at 390 and 1440", async ({
+  page,
+}) => {
+  await stubContributions(page);
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await expectGraphVisible(page);
+    const alignment = await weekdayAlignment(page);
+    for (const row of alignment) {
+      expect(
+        Math.abs(row.delta),
+        `${row.name} at ${width}px`,
+      ).toBeLessThanOrEqual(2);
+    }
+  }
+});
+
+test("built GitHub graph shows the newest week fully at 390px", async ({
+  page,
+}) => {
+  await stubContributions(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expectGraphVisible(page);
+  const edge = await lastWeekRightEdge(page);
+  expect(edge.lastRight).toBeLessThanOrEqual(edge.regionRight + 0.5);
+});
+
+test("built GitHub graph stays inside a 390px viewport", async ({ page }) => {
+  await stubContributions(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expectGraphVisible(page);
+  const overflow = await page.evaluate(() => ({
+    page: document.documentElement.scrollWidth,
+    view: document.documentElement.clientWidth,
+  }));
+  expect(overflow.page).toBeLessThanOrEqual(overflow.view + 1);
 });

@@ -15,6 +15,14 @@ Jalo Moster's personal website — a multi-page React SPA deployed to Vercel.
 
 No Vite, webpack, esbuild, Next.js, MDX, or third-party UI component libraries — the Bun HTML bundler is the entire build pipeline. `react-router-dom`, `clsx`, and `@tailwindcss/typography` are utilities/plugins and are permitted.
 
+## GitHub contributions
+
+Home can show the last year of GitHub activity for `jlvmoster`. The browser calls same-origin `/api/contributions`. That Vercel Function authenticates as a GitHub App installed on the personal account, queries GitHub's GraphQL API, and returns only daily counts and levels. Private contributions are included as numbers; repository names never leave the function.
+
+The app has no permissions. It exists so the function can read the contribution calendar, including private counts, without a personal token. Set `CONTRIBUTIONS_APP_CLIENT_ID` and `CONTRIBUTIONS_APP_PRIVATE_KEY` in Vercel for Production and Preview. The private key is the PEM GitHub downloads; the function accepts real line breaks or literal `\n`. Both values stay on the server. The key does not expire. To replace it, generate a new private key on the app, update `CONTRIBUTIONS_APP_PRIVATE_KEY`, then delete the old key.
+
+A successful calendar is kept in the regional runtime cache for 1 hour under one fixed key, and the CDN may serve that response for 1 hour and then a stale copy for up to 23 more hours while it revalidates. Query strings and request headers do not create a new cache entry. If either variable is missing, the key is invalid, GitHub rejects the app, GitHub is unavailable, or the runtime cache cannot be read back, `/api/contributions` responds 503 and the Home section stays hidden. After a GitHub failure the function pauses further GitHub calls for at least 5 minutes, or longer when GitHub asks, up to 24 hours. Local `bun run dev` and `bun run preview` serve the same route. Set `CONTRIBUTIONS_STUB=1` only when you want local fixture data instead of calling GitHub.
+
 ## Quickstart
 
 ```bash
@@ -39,16 +47,17 @@ bun run dev              # http://localhost:3000 with HMR
 
 ## Routes
 
-| Path              | What                                                                                                                                                              |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/`               | Hero (verbatim "my pleasure" copy, three socials, and mailto), up to 4 most-recent articles, Resume timeline + Download CV.                                       |
-| `/about`          | Portrait + multi-paragraph bio + social column with mailto.                                                                                                       |
-| `/articles`       | Reverse-chronological list of typed TSX article modules.                                                                                                          |
-| `/articles/:slug` | Individual article rendered via `ArticleLayout` + `<Prose>` (back-arrow navigates to `/articles`).                                                                |
-| `/projects`       | Grid of project cards. Each card links to that project's case study.                                                                                              |
-| `/projects/:slug` | Case study from typed project content. "Back to projects" is always shown; previous/next render only when another project exists. Unknown slugs use the site 404. |
-| `/uses`           | Section-based list of hardware, AI tools (including the LLM Wiki Harness), skills & plugins, and the Barista's counter.                                           |
-| `*`               | Minimal NotFoundPage.                                                                                                                                             |
+| Path                 | What                                                                                                                                                              |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`                  | Hero (verbatim "my pleasure" copy, three socials, and mailto), GitHub contribution graph, up to 4 most-recent articles, Resume timeline + Download CV.            |
+| `/api/contributions` | Last-year contribution calendar for `jlvmoster`. Needs the GitHub App variables. Without either, the function returns 503 and Home hides the graph.               |
+| `/about`             | Portrait + multi-paragraph bio + social column with mailto.                                                                                                       |
+| `/articles`          | Reverse-chronological list of typed TSX article modules.                                                                                                          |
+| `/articles/:slug`    | Individual article rendered via `ArticleLayout` + `<Prose>` (back-arrow navigates to `/articles`).                                                                |
+| `/projects`          | Grid of project cards. Each card links to that project's case study.                                                                                              |
+| `/projects/:slug`    | Case study from typed project content. "Back to projects" is always shown; previous/next render only when another project exists. Unknown slugs use the site 404. |
+| `/uses`              | Section-based list of hardware, AI tools (including the LLM Wiki Harness), skills & plugins, and the Barista's counter.                                           |
+| `*`                  | Minimal NotFoundPage.                                                                                                                                             |
 
 Hard-refresh on a known route returns 200 from Vercel. `/`, `/about`, `/articles`, `/projects`, `/uses`, a known `/articles/<slug>`, and a known `/projects/<slug>` are files under `dist/`. `vercel.json` redirects `/index.html` and `*/index.html` to the slashless URL, and rewrites are a fallback when no file matches. Mixed-case canonical routes such as `/About` or `/Articles/hello-world` 308 to the lowercase slashless URL. An unknown article slug returns HTTP 404 with the article-not-found shell. Any other unknown path, including an unknown project slug, returns HTTP 404 with the site 404 shell. An unknown article slug still renders the article-not-found page. An unknown project slug renders NotFoundPage.
 
@@ -62,7 +71,9 @@ src/
   pages/                  # HomePage, AboutPage, ArticlesPage, ArticlePage, ProjectsPage, ProjectPage, UsesPage, NotFoundPage
   components/             # LayoutShell, Header, Footer, Container, Card, SimpleLayout, Section, Prose,
                           # Avatar, ThemeToggle, MobileNavigation, ArticleLayout, NeighborNav (shared by the article and project pages), SocialLink, DocumentMeta, icons
-  components/home/        # Resume, ArticleCard
+  components/home/        # Resume, ArticleCard, GitHubActivity
+api/
+  contributions.ts        # Vercel Function: last-year GitHub contribution calendar
   content/articles/       # index.ts (loader + types) + <slug>.tsx (typed TS modules; no MDX)
   content/                # adjacent.ts, projects.ts (list + case studies), uses.ts, resume.ts, nav.ts
   lib/                    # clsx.ts, formatDate.ts, useTheme.ts, siteMeta.ts,
@@ -70,9 +81,9 @@ src/
                           # canonicalPath.ts
   styles/globals.css      # Tailwind v4 + @plugin typography + zinc/red tokens + class-based dark
 scripts/
-  dev.ts                  # Bun.serve dev loop with HMR + SPA fallback; stamps meta per route (unknown paths stay 200)
+  dev.ts                  # Bun.serve dev loop with HMR + SPA fallback; stamps meta per route (unknown paths stay 200); serves /api/contributions
   build.ts                # Bun.build + public/ copy + dist/404.html + per-slug shells
-  preview.ts              # Bun.serve of dist/: known routes 200, mixed-case canonical routes 308, other paths 404
+  preview.ts              # Bun.serve of dist/: known routes 200, mixed-case canonical routes 308, other paths 404; serves /api/contributions
 middleware.ts             # Routing Middleware: mixed-case canonical routes 308 to lowercase
 tests/
   smoke.test.ts           # bun test — renders App in MemoryRouter, asserts hero copy + socials

@@ -1,5 +1,14 @@
 import { expect, type Page, test } from "@playwright/test";
 import { careerExperiencePhrase } from "../../src/lib/careerYears";
+import {
+  expectGraphAbsent,
+  expectGraphVisible,
+  failContributions,
+  lastWeekRightEdge,
+  malformedContributions,
+  stubContributions,
+  weekdayAlignment,
+} from "./github-activity";
 import { expectMobileMenuAboveAvatar } from "./mobile-menu-stack";
 import { expectThemeColorFollowsTheme } from "./theme-color";
 
@@ -1214,4 +1223,116 @@ test("stubbed project neighbors match the article nav", async ({ browser }) => {
   }
 
   expect(headingColors.size).toBe(2);
+});
+
+test("home shows the GitHub contribution graph from stubbed data", async ({
+  page,
+}) => {
+  await stubContributions(page);
+  await page.goto("/");
+  await expectGraphVisible(page);
+  await expect(page.getByText("Mon")).toBeVisible();
+  await expect(page.getByText("Wed")).toBeVisible();
+  await expect(page.getByText("Fri")).toBeVisible();
+});
+
+test("home hides the GitHub graph when the request fails", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") errors.push(msg.text());
+  });
+  await failContributions(page);
+  await page.goto("/");
+  await expectGraphAbsent(page);
+  expect(
+    errors
+      .filter(
+        (text) =>
+          !text.includes("/_vercel/") &&
+          !text.includes("Failed to load resource"),
+      )
+      .join("\n"),
+  ).toBe("");
+});
+
+test("home hides the GitHub graph when the payload is malformed", async ({
+  page,
+}) => {
+  await malformedContributions(page);
+  await page.goto("/");
+  await expectGraphAbsent(page);
+});
+
+test("GitHub graph scroll area is keyboard reachable and the page does not scroll sideways", async ({
+  page,
+}) => {
+  await stubContributions(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expectGraphVisible(page);
+  const region = page.getByRole("region", {
+    name: "GitHub contribution graph, scroll for earlier weeks",
+  });
+  await region.focus();
+  await expect(region).toBeFocused();
+  const before = await region.evaluate((el) => el.scrollLeft);
+  await page.keyboard.press("ArrowLeft");
+  await expect
+    .poll(() => region.evaluate((el) => el.scrollLeft))
+    .toBeLessThan(before);
+  const overflow = await page.evaluate(() => ({
+    page: document.documentElement.scrollWidth,
+    view: document.documentElement.clientWidth,
+  }));
+  expect(overflow.page).toBeLessThanOrEqual(overflow.view + 1);
+});
+
+test("GitHub weekday labels line up with their rows at 390 and 1440", async ({
+  page,
+}) => {
+  await stubContributions(page);
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await expectGraphVisible(page);
+    const alignment = await weekdayAlignment(page);
+    for (const row of alignment) {
+      expect(
+        Math.abs(row.delta),
+        `${row.name} at ${width}px`,
+      ).toBeLessThanOrEqual(2);
+    }
+  }
+});
+
+test("GitHub graph shows the newest week fully at 390px", async ({ page }) => {
+  await stubContributions(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expectGraphVisible(page);
+  const edge = await lastWeekRightEdge(page);
+  expect(edge.lastRight).toBeLessThanOrEqual(edge.regionRight + 0.5);
+});
+
+test("GitHub graph legend uses distinct shades in light and dark", async ({
+  browser,
+}) => {
+  for (const colorScheme of ["light", "dark"] as const) {
+    const context = await browser.newContext({ colorScheme });
+    const page = await context.newPage();
+    try {
+      await stubContributions(page);
+      await page.goto("/");
+      await expectGraphVisible(page);
+      const shades = await page
+        .locator("section[aria-labelledby='github-activity-heading']")
+        .locator("span[aria-hidden='true']")
+        .evaluateAll((nodes) =>
+          nodes.slice(-5).map((node) => getComputedStyle(node).backgroundColor),
+        );
+      expect(new Set(shades).size).toBe(5);
+    } finally {
+      await context.close();
+    }
+  }
 });

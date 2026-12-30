@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Container } from "../components/Container";
 import { ArticleCard } from "../components/home/ArticleCard";
+import { GitHubActivity } from "../components/home/GitHubActivity";
 import { Resume } from "../components/home/Resume";
 import {
   GitHubIcon,
@@ -51,6 +52,7 @@ export function HomePage() {
           </div>
         </div>
       </Container>
+      <GitHubActivity />
       <Container className="mt-20 md:mt-24">
         <div className="mx-auto grid max-w-xl grid-cols-1 gap-y-16 lg:max-w-none lg:grid-cols-2 lg:gap-y-20">
           <div className="flex flex-col">
