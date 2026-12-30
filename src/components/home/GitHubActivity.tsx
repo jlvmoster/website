@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { clsx } from "../../lib/clsx";
 import {
   type ContributionDay,
@@ -36,6 +36,24 @@ function scrollToLatest(node: HTMLElement) {
   node.scrollLeft = node.scrollWidth;
 }
 
+// Month names overflow their 10px week columns, so a clipped label can only be
+// detected from the painted text box. CSS cannot hide that overflow by itself.
+function syncMonthLabels(node: HTMLElement) {
+  const bounds = node.getBoundingClientRect();
+  for (const label of node.querySelectorAll<HTMLElement>(
+    "[data-month-label]",
+  )) {
+    const range = document.createRange();
+    range.selectNodeContents(label);
+    const text = range.getBoundingClientRect();
+    const fullyVisible =
+      text.width > 0 &&
+      text.left >= bounds.left - 0.5 &&
+      text.right <= bounds.right + 0.5;
+    label.style.visibility = fullyVisible ? "visible" : "hidden";
+  }
+}
+
 function Cell({ day }: { day: ContributionDay }) {
   return (
     <span
@@ -50,6 +68,63 @@ function Cell({ day }: { day: ContributionDay }) {
   );
 }
 
+function WeekdayLabels() {
+  return (
+    <div
+      aria-hidden="true"
+      className="flex w-7 flex-none flex-col gap-[3px] pt-5 text-[10px] leading-none text-zinc-500 dark:text-zinc-400"
+    >
+      {WEEKDAYS.map((day) => (
+        <span key={day.id} className="flex h-[10px] items-center sm:h-[11px]">
+          {day.label}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function GraphFooter({ range }: { range: string | null }) {
+  return (
+    <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-zinc-500 dark:text-zinc-400">
+      <p>{range}</p>
+      <p className="sm:hidden">← Scroll for earlier weeks</p>
+      <div className="ml-auto flex items-center gap-1.5">
+        <span>Less</span>
+        {LEVEL_CLASS.map((tone) => (
+          <span
+            key={tone}
+            aria-hidden="true"
+            className={clsx("h-[10px] w-[10px] rounded-[2px]", tone)}
+          />
+        ))}
+        <span>More</span>
+      </div>
+    </div>
+  );
+}
+
+function ActivityHeading() {
+  return (
+    <div className="flex items-baseline justify-between gap-4">
+      <h2
+        id="github-activity-heading"
+        className="text-sm font-semibold text-zinc-800 dark:text-zinc-100"
+      >
+        GitHub activity
+      </h2>
+      <a
+        href="https://github.com/jlvmoster"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="cursor-pointer text-sm font-medium text-zinc-600 transition-colors duration-200 ease-out hover:text-accent focus-visible:text-accent dark:text-zinc-400"
+      >
+        @jlvmoster
+        <span aria-hidden="true"> ↗</span>
+      </a>
+    </div>
+  );
+}
+
 export function ContributionGraph({ data }: { data: Contributions }) {
   const scroller = useRef<HTMLElement>(null);
   const weeks = groupWeeks(data.days);
@@ -60,56 +135,43 @@ export function ContributionGraph({ data }: { data: Contributions }) {
       ? `${formatCalendarDate(first)} – ${formatCalendarDate(last)}`
       : null;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const node = scroller.current;
     if (!node) return;
     scrollToLatest(node);
+    syncMonthLabels(node);
+    const onScroll = () => syncMonthLabels(node);
+    node.addEventListener("scroll", onScroll);
+    const resize = new ResizeObserver(onScroll);
+    resize.observe(node);
+    return () => {
+      node.removeEventListener("scroll", onScroll);
+      resize.disconnect();
+    };
   }, []);
 
   return (
     <section aria-labelledby="github-activity-heading">
-      <div className="flex items-baseline justify-between gap-4">
-        <h2
-          id="github-activity-heading"
-          className="text-sm font-semibold text-zinc-800 dark:text-zinc-100"
-        >
-          GitHub activity
-        </h2>
-        <a
-          href="https://github.com/jlvmoster"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="cursor-pointer text-sm font-medium text-zinc-600 transition-colors duration-200 ease-out hover:text-accent focus-visible:text-accent dark:text-zinc-400"
-        >
-          @jlvmoster
-          <span aria-hidden="true"> ↗</span>
-        </a>
-      </div>
+      <ActivityHeading />
       <div className="mt-3 max-w-full overflow-hidden rounded-2xl border border-zinc-100 bg-zinc-50/40 p-3 sm:p-4 dark:border-zinc-700/40 dark:bg-zinc-800/20">
         <p className="text-sm font-semibold text-zinc-800 dark:text-zinc-100">
           {data.total.toLocaleString("en-US")} contributions in the last year
         </p>
-        <div className="mt-3 flex min-w-0 max-w-full gap-2 overflow-hidden">
-          <div
-            aria-hidden="true"
-            className="flex w-7 flex-none flex-col gap-[3px] pt-5 text-[10px] leading-none text-zinc-500 dark:text-zinc-400"
-          >
-            {WEEKDAYS.map((day) => (
-              <span
-                key={day.id}
-                className="flex h-[10px] items-center sm:h-[11px]"
-              >
-                {day.label}
-              </span>
-            ))}
-          </div>
+        <div className="mt-3 flex min-w-0 max-w-full gap-2 overflow-visible">
+          <WeekdayLabels />
           {/* Scrollable region must be a tab stop so keyboard users can pan weeks. */}
           <section
             ref={scroller}
             // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users must focus the overflow area to scroll weeks
             tabIndex={0}
             aria-label="GitHub contribution graph, scroll for earlier weeks"
-            className="w-0 min-w-0 flex-1 overflow-x-auto overscroll-x-contain px-1 pb-1"
+            className="w-0 min-w-0 flex-1 overflow-x-auto overscroll-x-contain px-1 pb-1 data-pointer-focus:focus-visible:outline-none"
+            onPointerDown={(event) => {
+              event.currentTarget.setAttribute("data-pointer-focus", "");
+            }}
+            onBlur={(event) => {
+              event.currentTarget.removeAttribute("data-pointer-focus");
+            }}
             onKeyDown={(event) => {
               const node = scroller.current;
               if (!node) return;
@@ -130,14 +192,18 @@ export function ContributionGraph({ data }: { data: Contributions }) {
           >
             <div className="flex min-w-full flex-col lg:w-full">
               <div className="mb-1 flex h-4 gap-[3px] text-[10px] leading-none text-zinc-500 lg:w-full lg:justify-between dark:text-zinc-400">
-                {weeks.map((week, index) => (
-                  <span
-                    key={week[0]?.date}
-                    className="w-[10px] flex-none overflow-visible whitespace-nowrap sm:w-[11px]"
-                  >
-                    {weekMonthLabel(week, weeks[index - 1]) ?? ""}
-                  </span>
-                ))}
+                {weeks.map((week, index) => {
+                  const label = weekMonthLabel(week, weeks[index - 1]);
+                  return (
+                    <span
+                      key={week[0]?.date}
+                      data-month-label={label ? "" : undefined}
+                      className="w-[10px] flex-none overflow-visible whitespace-nowrap sm:w-[11px]"
+                    >
+                      {label ?? ""}
+                    </span>
+                  );
+                })}
               </div>
               <div className="flex gap-[3px] lg:w-full lg:justify-between">
                 {weeks.map((week) => (
@@ -161,23 +227,37 @@ export function ContributionGraph({ data }: { data: Contributions }) {
             </div>
           </section>
         </div>
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-zinc-500 dark:text-zinc-400">
-          <p>{range}</p>
-          <p className="sm:hidden">← Scroll for earlier weeks</p>
-          <div className="ml-auto flex items-center gap-1.5">
-            <span>Less</span>
-            {LEVEL_CLASS.map((tone) => (
-              <span
-                key={tone}
-                aria-hidden="true"
-                className={clsx("h-[10px] w-[10px] rounded-[2px]", tone)}
-              />
-            ))}
-            <span>More</span>
-          </div>
-        </div>
+        <GraphFooter range={range} />
       </div>
     </section>
+  );
+}
+
+function GraphPlaceholder() {
+  return (
+    <div className="invisible" aria-hidden="true">
+      <ActivityHeading />
+      <div className="mt-3 max-w-full overflow-hidden rounded-2xl border border-zinc-100 bg-zinc-50/40 p-3 sm:p-4 dark:border-zinc-700/40 dark:bg-zinc-800/20">
+        <p className="text-sm font-semibold text-zinc-800 dark:text-zinc-100">
+          0 contributions in the last year
+        </p>
+        <div className="mt-3 flex min-w-0 max-w-full gap-2 overflow-visible">
+          <WeekdayLabels />
+          <div className="w-0 min-w-0 flex-1 overflow-x-auto px-1 pb-1">
+            <div className="mb-1 h-4" />
+            <div className="flex flex-col gap-[3px]">
+              {WEEKDAYS.map((day) => (
+                <span
+                  key={day.id}
+                  className="block h-[10px] w-[10px] sm:h-[11px] sm:w-[11px]"
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+        <GraphFooter range="Dec 28, 2025 – Dec 30, 2026" />
+      </div>
+    </div>
   );
 }
 
@@ -216,7 +296,7 @@ export function GitHubActivity() {
       {status === "ready" && data ? (
         <ContributionGraph data={data} />
       ) : (
-        <div className="min-h-[247px] lg:min-h-[242px]" aria-hidden="true" />
+        <GraphPlaceholder />
       )}
     </Container>
   );

@@ -1,13 +1,20 @@
 import { expect, type Page, test } from "@playwright/test";
 import { careerExperiencePhrase } from "../../src/lib/careerYears";
 import {
+  contributionsEndingOn,
+  delayContributions,
   expectGraphAbsent,
   expectGraphVisible,
   failContributions,
+  focusOutlineBox,
   lastWeekRightEdge,
+  leftmostVisibleMonthWeeks,
   malformedContributions,
+  monthLabelVisibility,
   stubContributions,
+  stubContributionsPayload,
   weekdayAlignment,
+  writingTop,
 } from "./github-activity";
 import { expectMobileMenuAboveAvatar } from "./mobile-menu-stack";
 import { expectThemeColorFollowsTheme } from "./theme-color";
@@ -1312,6 +1319,115 @@ test("GitHub graph shows the newest week fully at 390px", async ({ page }) => {
   await expectGraphVisible(page);
   const edge = await lastWeekRightEdge(page);
   expect(edge.lastRight).toBeLessThanOrEqual(edge.regionRight + 0.5);
+});
+
+const WALL_SIZES = [
+  { width: 320, height: 568 },
+  { width: 375, height: 667 },
+  { width: 390, height: 844 },
+  { width: 430, height: 932 },
+  { width: 844, height: 390 },
+] as const;
+
+test("GitHub month labels are fully visible or hidden at phone sizes", async ({
+  page,
+}) => {
+  await stubContributions(page);
+  for (const size of WALL_SIZES) {
+    await page.setViewportSize(size);
+    await page.goto("/");
+    await expectGraphVisible(page);
+    const open = await monthLabelVisibility(page);
+    expect(open.clipped, `${size.width}x${size.height} open`).toEqual([]);
+    const region = page.getByRole("region", {
+      name: "GitHub contribution graph, scroll for earlier weeks",
+    });
+    await region.evaluate((node) => {
+      node.scrollLeft = 0;
+    });
+    const oldest = await monthLabelVisibility(page);
+    expect(oldest.clipped, `${size.width}x${size.height} oldest`).toEqual([]);
+    expect(oldest.shown.length).toBeGreaterThan(0);
+  }
+});
+
+test("GitHub month labels stay intact when the leftmost month has one week", async ({
+  page,
+}) => {
+  await stubContributionsPayload(page, contributionsEndingOn("2026-01-18"));
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/");
+  await expectGraphVisible(page);
+  const leftmost = await leftmostVisibleMonthWeeks(page);
+  expect(leftmost.weeks).toBe(1);
+  const labels = await monthLabelVisibility(page);
+  expect(labels.clipped).toEqual([]);
+});
+
+test("GitHub graph loading does not shift Writing", async ({ page }) => {
+  for (const size of [...WALL_SIZES, { width: 1280, height: 800 }] as const) {
+    const release = await delayContributions(page);
+    await page.setViewportSize(size);
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Writing" })).toBeVisible();
+    const before = await writingTop(page);
+    release();
+    await expectGraphVisible(page);
+    const after = await writingTop(page);
+    expect(
+      Math.abs(after - before),
+      `${size.width}x${size.height}`,
+    ).toBeLessThanOrEqual(1);
+    await page.unroute("**/api/contributions");
+  }
+});
+
+test("GitHub graph tap leaves no outline and Tab shows an unclipped outline", async ({
+  page,
+}) => {
+  await stubContributions(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expectGraphVisible(page);
+  const region = page.getByRole("region", {
+    name: "GitHub contribution graph, scroll for earlier weeks",
+  });
+  await region.focus();
+  await page.keyboard.press("ArrowLeft");
+  await region.click();
+  const afterClick = await focusOutlineBox(page);
+  expect(afterClick.focused).toBe(true);
+  expect(afterClick.outlineStyle).toBe("none");
+
+  await page.evaluate(() => {
+    (document.activeElement as HTMLElement | null)?.blur();
+  });
+  for (let i = 0; i < 30; i += 1) {
+    await page.keyboard.press("Tab");
+    if (await region.evaluate((node) => node === document.activeElement)) break;
+  }
+  await expect(region).toBeFocused();
+  const afterTab = await focusOutlineBox(page);
+  expect(afterTab.focusVisible).toBe(true);
+  expect(afterTab.outlineStyle).toBe("solid");
+  expect(afterTab.outlineWidth).toBe("2px");
+  expect(afterTab.clipped).toEqual([]);
+
+  const before = await region.evaluate((node) => node.scrollLeft);
+  await page.keyboard.press("ArrowLeft");
+  await expect
+    .poll(() => region.evaluate((node) => node.scrollLeft))
+    .toBeLessThan(before);
+  await page.keyboard.press("Home");
+  await expect.poll(() => region.evaluate((node) => node.scrollLeft)).toBe(0);
+  await page.keyboard.press("End");
+  await expect
+    .poll(() =>
+      region.evaluate(
+        (node) => node.scrollWidth - node.clientWidth - node.scrollLeft,
+      ),
+    )
+    .toBeLessThanOrEqual(1);
 });
 
 test("GitHub graph legend uses distinct shades in light and dark", async ({
