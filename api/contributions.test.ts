@@ -833,6 +833,153 @@ test("a second request during a refresh makes no GitHub calls", async () => {
   expect((await first).status).toBe(200);
 });
 
+function hangUntilAbort(init?: RequestInit): Promise<Response> {
+  return new Promise((_, reject) => {
+    init?.signal?.addEventListener("abort", () => {
+      reject(Object.assign(new Error("aborted"), { name: "AbortError" }));
+    });
+  });
+}
+
+async function expectHangPause(
+  hang: (
+    input: string | URL | Request,
+    init?: RequestInit,
+  ) => Promise<Response>,
+) {
+  let nowMs = Date.now();
+  const cache = memoryCache(() => nowMs);
+  let calls = 0;
+  const deps = {
+    clientId: CLIENT_ID,
+    privateKey: PEM,
+    now: () => nowMs,
+    cache,
+    timeoutMs: 30,
+    log: (reason: string) => logs.push(reason),
+    fetchImpl: async (input: string | URL | Request, init?: RequestInit) => {
+      calls += 1;
+      return hang(input, init);
+    },
+  };
+  captureLogs();
+  const result = await read(await handleContributions(request(), deps));
+  expect(result.status).toBe(503);
+  expect(result.cache).toBe("no-store");
+  expect(JSON.parse(result.body)).toEqual({
+    error: "Contributions unavailable",
+  });
+  expect(logs).toEqual(["upstream_error"]);
+  expect(cache.writes.at(-1)).toEqual({
+    key: CONTRIBUTIONS_CACHE_KEY,
+    value: { pause: true },
+    ttl: 300,
+  });
+  const afterFirst = calls;
+  expect(afterFirst).toBeGreaterThan(0);
+  expect((await handleContributions(request(), deps)).status).toBe(503);
+  expect(calls).toBe(afterFirst);
+  nowMs += 31_000;
+  expect((await handleContributions(request(), deps)).status).toBe(503);
+  expect(calls).toBe(afterFirst);
+  nowMs += 269_001;
+  expect((await handleContributions(request(), deps)).status).toBe(503);
+  expect(calls).toBeGreaterThan(afterFirst);
+}
+
+test("a hung first GitHub call still saves the five-minute pause", async () => {
+  await expectHangPause((_input, init) => hangUntilAbort(init));
+});
+
+test("a hung GraphQL call still saves the five-minute pause", async () => {
+  await expectHangPause(async (input, init) => {
+    if (String(input).endsWith("/installation")) {
+      return Response.json({ id: INSTALLATION_ID });
+    }
+    if (String(input).includes("/access_tokens")) {
+      return Response.json({ token: INSTALL_TOKEN }, { status: 201 });
+    }
+    return hangUntilAbort(init);
+  });
+});
+
+test("a success just before the deadline still stores the calendar", async () => {
+  const realNow = Date.now;
+  let skew = 0;
+  Date.now = () => realNow() + skew;
+  try {
+    const cache = memoryCache();
+    const seen: string[] = [];
+    const response = await handleContributions(request(), {
+      clientId: CLIENT_ID,
+      privateKey: PEM,
+      cache,
+      timeoutMs: 8000,
+      fetchImpl: async (input, init) => {
+        const result = await happyFetch(realNow(), seen)(input, init);
+        if (String(input).endsWith("/graphql")) skew = 8001;
+        return result;
+      },
+    });
+    expect(response.status).toBe(200);
+    expect(cache.writes.at(-1)).toEqual({
+      key: CONTRIBUTIONS_CACHE_KEY,
+      value: {
+        total: 4,
+        days: [
+          { date: "2026-12-28", count: 0, level: 0 },
+          { date: "2026-12-29", count: 1, level: 1 },
+          { date: "2026-12-30", count: 3, level: 2 },
+        ],
+      },
+      ttl: 3600,
+    });
+  } finally {
+    Date.now = realNow;
+  }
+});
+
+test("a hanging final cache write ends on its own limit", async () => {
+  const dataCache = memoryCache();
+  const dataSet = dataCache.set.bind(dataCache);
+  dataCache.set = async (key, value, options) => {
+    if (typeof value === "object" && value !== null && "total" in value) {
+      return new Promise(() => {});
+    }
+    return dataSet(key, value, options);
+  };
+  const dataStarted = Date.now();
+  const dataResponse = await handleContributions(request(), {
+    clientId: CLIENT_ID,
+    privateKey: PEM,
+    cache: dataCache,
+    cacheWriteTimeoutMs: 40,
+    fetchImpl: happyFetch(Date.now(), []),
+  });
+  expect(dataResponse.status).toBe(200);
+  expect(Date.now() - dataStarted).toBeLessThan(1000);
+
+  const pauseCache = memoryCache();
+  const pauseSet = pauseCache.set.bind(pauseCache);
+  pauseCache.set = async (key, value, options) => {
+    if (typeof value === "object" && value !== null && "pause" in value) {
+      return new Promise(() => {});
+    }
+    return pauseSet(key, value, options);
+  };
+  const pauseStarted = Date.now();
+  const pauseResponse = await handleContributions(request(), {
+    clientId: CLIENT_ID,
+    privateKey: PEM,
+    cache: pauseCache,
+    cacheWriteTimeoutMs: 40,
+    log: (reason) => logs.push(reason),
+    fetchImpl: async () => new Response("nope", { status: 500 }),
+  });
+  expect(pauseResponse.status).toBe(503);
+  expect(Date.now() - pauseStarted).toBeLessThan(1000);
+});
+
 test("malformed stored data is never served", async () => {
   const cache = memoryCache();
   cache.seed({

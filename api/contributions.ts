@@ -32,6 +32,7 @@ const LEVELS = {
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIMEOUT_MS = 8000;
+const CACHE_WRITE_TIMEOUT_MS = 1000;
 const API_VERSION = "2026-03-10";
 // Fixed key: Hobby shares one runtime cache across the team, and entries
 // survive deployments. Nothing from the request is part of the key.
@@ -83,6 +84,7 @@ type Deps = {
   privateKey?: string | undefined;
   now?: () => number;
   cache?: ContributionsCache;
+  cacheWriteTimeoutMs?: number;
   log?: (reason: Reason) => void;
 };
 
@@ -506,6 +508,10 @@ export async function handleContributions(
 
   const fetchImpl = deps.fetchImpl ?? fetch;
   const timeoutMs = deps.timeoutMs ?? TIMEOUT_MS;
+  const cacheWriteTimeoutMs =
+    deps.cacheWriteTimeoutMs ?? CACHE_WRITE_TIMEOUT_MS;
+  // Cache reads, the refresh marker, and GitHub share this deadline.
+  // The pause or data write after GitHub gets its own limit below.
   const deadline = Date.now() + timeoutMs;
   const now = deps.now ?? Date.now;
   const cache = deps.cache ?? getCache();
@@ -547,7 +553,14 @@ export async function handleContributions(
       deadline,
     );
     try {
-      await cacheSet(cache, parsed, DATA_TTL_S, deadline);
+      // Own 1-second limit, started now, so a GitHub call that used the
+      // 8-second budget can still store the result.
+      await cacheSet(
+        cache,
+        parsed,
+        DATA_TTL_S,
+        Date.now() + cacheWriteTimeoutMs,
+      );
     } catch {
       // The 30-second refresh marker still limits repeats if this write fails.
     }
@@ -556,7 +569,12 @@ export async function handleContributions(
     const reason = error instanceof Fail ? error.reason : "upstream_error";
     const headers = error instanceof Fail ? error.headers : undefined;
     try {
-      await cacheSet(cache, PAUSE_MARKER, pauseTtl(headers, now()), deadline);
+      await cacheSet(
+        cache,
+        PAUSE_MARKER,
+        pauseTtl(headers, now()),
+        Date.now() + cacheWriteTimeoutMs,
+      );
     } catch {
       // Still return the generic failure if the pause cannot be stored.
     }
