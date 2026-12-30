@@ -8,7 +8,7 @@ permissions: {}
 
 jobs:
   rerun-on-review:
-    if: github.event.pull_request.base.ref == 'qa'
+    if: github.event.pull_request.base.ref == 'qa' && github.event.review.user.login == github.repository_owner
     runs-on: ubuntu-latest
     permissions:
       actions: write
