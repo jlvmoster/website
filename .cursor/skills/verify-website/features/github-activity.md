@@ -17,7 +17,7 @@ Home shows the last year of GitHub contributions under the intro when `/api/cont
 Preconditions:
 
 - `doctor` reports `DOCTOR OK`.
-- Local preview has no GitHub token, so `/api/contributions` returns 503 unless the browser stubs the route.
+- Local preview has no GitHub App credentials, so `/api/contributions` returns 503 unless the browser stubs the route.
 
 - **Failed data.** Open `/`. The GitHub activity heading is absent. The hero, Writing, and Work remain visible.
 - **Stubbed graph.** Fulfill `/api/contributions` with a valid `{ total, days }` payload and reload. `GitHub activity`, the yearly total, and `@jlvmoster` are visible.

@@ -17,9 +17,9 @@ No Vite, webpack, esbuild, Next.js, MDX, or third-party UI component libraries â
 
 ## GitHub contributions
 
-Home can show the last year of GitHub activity for `jlvmoster`. The browser calls same-origin `/api/contributions`. That Vercel Function reads `GITHUB_CONTRIBUTIONS_TOKEN` from the environment, queries GitHub's GraphQL API, and returns only daily counts and levels. Private contributions are included as numbers; repository names never leave the function.
+Home can show the last year of GitHub activity for `jlvmoster`. The browser calls same-origin `/api/contributions`. That Vercel Function authenticates as a GitHub App installed on the personal account, queries GitHub's GraphQL API, and returns only daily counts and levels. Private contributions are included as numbers; repository names never leave the function.
 
-Set `GITHUB_CONTRIBUTIONS_TOKEN` in Vercel for Production and Preview. The token stays on the server. If the variable is missing, rejected, or GitHub is unavailable, `/api/contributions` responds 503 and the Home section stays hidden. Local `bun run dev` and `bun run preview` serve the same route. Set `CONTRIBUTIONS_STUB=1` only when you want local fixture data instead of calling GitHub.
+The app has no permissions. It exists so the function can read the contribution calendar, including private counts, without a personal token. Set `CONTRIBUTIONS_APP_CLIENT_ID` and `CONTRIBUTIONS_APP_PRIVATE_KEY` in Vercel for Production and Preview. The private key is the PEM GitHub downloads; the function accepts real line breaks or literal `\n`. Both values stay on the server. The key does not expire. To replace it, generate a new private key on the app, update `CONTRIBUTIONS_APP_PRIVATE_KEY`, then delete the old key. If either variable is missing, the key is invalid, GitHub rejects the app, or GitHub is unavailable, `/api/contributions` responds 503 and the Home section stays hidden. Local `bun run dev` and `bun run preview` serve the same route. Set `CONTRIBUTIONS_STUB=1` only when you want local fixture data instead of calling GitHub.
 
 ## Quickstart
 
@@ -48,7 +48,7 @@ bun run dev              # http://localhost:3000 with HMR
 | Path                 | What                                                                                                                                                              |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/`                  | Hero (verbatim "my pleasure" copy, three socials, and mailto), GitHub contribution graph, up to 4 most-recent articles, Resume timeline + Download CV.            |
-| `/api/contributions` | Last-year contribution calendar for `jlvmoster`. Needs `GITHUB_CONTRIBUTIONS_TOKEN` in Vercel. Without it the function returns 503 and Home hides the graph.      |
+| `/api/contributions` | Last-year contribution calendar for `jlvmoster`. Needs the GitHub App variables. Without either, the function returns 503 and Home hides the graph.               |
 | `/about`             | Portrait + multi-paragraph bio + social column with mailto.                                                                                                       |
 | `/articles`          | Reverse-chronological list of typed TSX article modules.                                                                                                          |
 | `/articles/:slug`    | Individual article rendered via `ArticleLayout` + `<Prose>` (back-arrow navigates to `/articles`).                                                                |
