@@ -1,6 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { metaForPathname } from "../../src/lib/siteMeta";
 import { expectLowercaseCanonicalRedirects } from "./canonical-redirects";
+import {
+  expectGraphAbsent,
+  expectGraphVisible,
+  failContributions,
+  malformedContributions,
+  stubContributions,
+} from "./github-activity";
 import { expectMobileMenuAboveAvatar } from "./mobile-menu-stack";
 import { expectThemeColorFollowsTheme } from "./theme-color";
 
@@ -588,4 +595,40 @@ test("mixed-case canonical routes 308 to the lowercase slashless URL", async ({
   request,
 }) => {
   await expectLowercaseCanonicalRedirects(request);
+});
+
+test("built home shows the GitHub contribution graph from stubbed data", async ({
+  page,
+}) => {
+  await stubContributions(page);
+  await page.goto("/");
+  await expectGraphVisible(page);
+});
+
+test("built home hides the GitHub graph when the request fails", async ({
+  page,
+}) => {
+  await failContributions(page);
+  await page.goto("/");
+  await expectGraphAbsent(page);
+});
+
+test("built home hides the GitHub graph when the payload is malformed", async ({
+  page,
+}) => {
+  await malformedContributions(page);
+  await page.goto("/");
+  await expectGraphAbsent(page);
+});
+
+test("built GitHub graph stays inside a 390px viewport", async ({ page }) => {
+  await stubContributions(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expectGraphVisible(page);
+  const overflow = await page.evaluate(() => ({
+    page: document.documentElement.scrollWidth,
+    view: document.documentElement.clientWidth,
+  }));
+  expect(overflow.page).toBeLessThanOrEqual(overflow.view + 1);
 });
