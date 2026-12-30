@@ -1,3 +1,24 @@
+# Updates — Article dates (2026-12-28)
+
+On the Articles page, dates stay on one line and keep a clear gap from the titles.
+
+## Fixes
+
+- **Article dates stay clear of titles.** A long date on the Articles list stays on one line, and every title starts at the same left edge with space between the date and the title.
+
+---
+
+# Updates — Reduced motion and About golf (2026-12-26)
+
+The home header stays still when reduced motion is on, and the About page now talks about golf.
+
+## Improvements
+
+- **A still header when motion is reduced.** If you have reduced motion turned on, the large home photo stays in place and scrolls with the page, and the top bar stays visible.
+- **Golf on the About page.** The About page lists golf among the hobbies and adds a short note on starting from the ground up, indoor practice, and the clubs in the bag.
+
+---
+
 # Updates — Home avatar scroll (2026-12-25)
 
 The large photo on the home page now follows a phone scroll smoothly as it shrinks into the top bar.
