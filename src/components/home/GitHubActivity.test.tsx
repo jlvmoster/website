@@ -10,7 +10,7 @@ test("GitHubActivity reserves space while loading and does not render an error",
       <GitHubActivity />
     </MemoryRouter>,
   );
-  expect(html).toContain("min-h-[10.5rem]");
+  expect(html).toContain("min-h-[247px]");
   expect(html).not.toContain("Contributions unavailable");
   expect(html).not.toContain("GitHub activity");
 });
@@ -22,7 +22,7 @@ test("ContributionGraph renders the total, labels, and five legend shades", () =
   expect(html).toContain(
     `${data.total.toLocaleString("en-US")} contributions in the last year`,
   );
-  expect(html).toContain("GitHub contributions in the last year");
+  expect(html).not.toContain("GitHub contributions in the last year");
   expect(html).toContain("@jlvmoster");
   expect(html).toContain("Mon");
   expect(html).toContain("Wed");

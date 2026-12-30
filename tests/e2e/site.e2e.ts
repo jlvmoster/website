@@ -4,8 +4,10 @@ import {
   expectGraphAbsent,
   expectGraphVisible,
   failContributions,
+  lastWeekRightEdge,
   malformedContributions,
   stubContributions,
+  weekdayAlignment,
 } from "./github-activity";
 import { expectMobileMenuAboveAvatar } from "./mobile-menu-stack";
 import { expectThemeColorFollowsTheme } from "./theme-color";
@@ -1283,6 +1285,33 @@ test("GitHub graph scroll area is keyboard reachable and the page does not scrol
     view: document.documentElement.clientWidth,
   }));
   expect(overflow.page).toBeLessThanOrEqual(overflow.view + 1);
+});
+
+test("GitHub weekday labels line up with their rows at 390 and 1440", async ({
+  page,
+}) => {
+  await stubContributions(page);
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await expectGraphVisible(page);
+    const alignment = await weekdayAlignment(page);
+    for (const row of alignment) {
+      expect(
+        Math.abs(row.delta),
+        `${row.name} at ${width}px`,
+      ).toBeLessThanOrEqual(2);
+    }
+  }
+});
+
+test("GitHub graph shows the newest week fully at 390px", async ({ page }) => {
+  await stubContributions(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expectGraphVisible(page);
+  const edge = await lastWeekRightEdge(page);
+  expect(edge.lastRight).toBeLessThanOrEqual(edge.regionRight + 0.5);
 });
 
 test("GitHub graph legend uses distinct shades in light and dark", async ({

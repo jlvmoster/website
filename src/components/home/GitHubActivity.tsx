@@ -33,9 +33,7 @@ const WEEKDAYS = [
 type Status = "loading" | "ready" | "hidden";
 
 function scrollToLatest(node: HTMLElement) {
-  const week = window.matchMedia("(min-width: 640px)").matches ? 14 : 13;
-  const max = node.scrollWidth - node.clientWidth;
-  node.scrollLeft = Math.max(0, max - (max % week));
+  node.scrollLeft = node.scrollWidth;
 }
 
 function Cell({ day }: { day: ContributionDay }) {
@@ -91,10 +89,6 @@ export function ContributionGraph({ data }: { data: Contributions }) {
         <p className="text-sm font-semibold text-zinc-800 dark:text-zinc-100">
           {data.total.toLocaleString("en-US")} contributions in the last year
         </p>
-        <p className="sr-only">
-          {data.total.toLocaleString("en-US")} GitHub contributions in the last
-          year.
-        </p>
         <div className="mt-3 flex min-w-0 max-w-full gap-2 overflow-hidden">
           <div
             aria-hidden="true"
@@ -134,7 +128,7 @@ export function ContributionGraph({ data }: { data: Contributions }) {
               }
             }}
           >
-            <div className="inline-flex min-w-full flex-col lg:flex lg:w-full">
+            <div className="flex min-w-full flex-col lg:w-full">
               <div className="mb-1 flex h-4 gap-[3px] text-[10px] leading-none text-zinc-500 lg:w-full lg:justify-between dark:text-zinc-400">
                 {weeks.map((week, index) => (
                   <span
@@ -222,10 +216,7 @@ export function GitHubActivity() {
       {status === "ready" && data ? (
         <ContributionGraph data={data} />
       ) : (
-        <div
-          className="min-h-[10.5rem] sm:min-h-[11.5rem]"
-          aria-hidden="true"
-        />
+        <div className="min-h-[247px] lg:min-h-[242px]" aria-hidden="true" />
       )}
     </Container>
   );

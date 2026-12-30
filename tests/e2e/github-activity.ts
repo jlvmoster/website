@@ -46,6 +46,69 @@ export async function expectGraphVisible(page: Page) {
   await expect(page.getByText("More")).toBeVisible();
 }
 
+export async function weekdayAlignment(page: Page) {
+  return page.evaluate(() => {
+    const section = document.querySelector(
+      'section[aria-labelledby="github-activity-heading"]',
+    );
+    const card = section?.children[1];
+    const row = card
+      ? [...card.children].find((el) => el.className.includes("gap-2"))
+      : null;
+    const labels = row?.children[0];
+    const region = row?.children[1] as HTMLElement | undefined;
+    const grid = region?.children[0]?.children[1];
+    if (!labels || !region || !grid) throw new Error("graph markup");
+    const regionBox = region.getBoundingClientRect();
+    const weeks = [...grid.children] as HTMLElement[];
+    const visibleWeek =
+      weeks.find((week) => {
+        const box = week.getBoundingClientRect();
+        return (
+          box.left >= regionBox.left - 0.5 && box.right <= regionBox.right + 0.5
+        );
+      }) ?? weeks[weeks.length - 1];
+    if (!visibleWeek) throw new Error("graph markup");
+    const cells = [...visibleWeek.children];
+    const labelSpans = [...labels.children];
+    return (
+      [
+        ["Mon", 1],
+        ["Wed", 3],
+        ["Fri", 5],
+      ] as const
+    ).map(([name, index]) => {
+      const label = labelSpans.find((el) => el.textContent === name);
+      const cell = cells[index];
+      if (!label || !cell) throw new Error(`missing ${name}`);
+      const labelBox = label.getBoundingClientRect();
+      const cellBox = cell.getBoundingClientRect();
+      return {
+        name,
+        delta:
+          labelBox.top +
+          labelBox.height / 2 -
+          (cellBox.top + cellBox.height / 2),
+      };
+    });
+  });
+}
+
+export async function lastWeekRightEdge(page: Page) {
+  return page.evaluate(() => {
+    const region = document.querySelector(
+      '[aria-label="GitHub contribution graph, scroll for earlier weeks"]',
+    );
+    const grid = region?.children[0]?.children[1];
+    const last = grid?.lastElementChild;
+    if (!region || !last) throw new Error("graph markup");
+    return {
+      lastRight: last.getBoundingClientRect().right,
+      regionRight: region.getBoundingClientRect().right,
+    };
+  });
+}
+
 export async function expectGraphAbsent(page: Page) {
   await expect(
     page.getByRole("heading", { name: "GitHub activity" }),
