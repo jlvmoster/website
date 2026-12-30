@@ -83,6 +83,7 @@ jobs:
               echo "High-risk paths:"
               printf '  - %s\n' "${matched[@]}"
             fi
+            sleep 180
             exit 0
           fi
 
