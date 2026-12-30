@@ -10,9 +10,9 @@ test("GitHubActivity reserves space while loading and does not render an error",
       <GitHubActivity />
     </MemoryRouter>,
   );
-  expect(html).toContain("min-h-[247px]");
+  expect(html).toContain("invisible");
+  expect(html).toContain("Scroll for earlier weeks");
   expect(html).not.toContain("Contributions unavailable");
-  expect(html).not.toContain("GitHub activity");
 });
 
 test("ContributionGraph renders the total, labels, and five legend shades", () => {

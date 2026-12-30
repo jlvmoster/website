@@ -66,6 +66,11 @@ body {
   outline-offset: 2px;
 }
 
+/* Pointer focus can keep :focus-visible after an earlier keyboard visit. */
+[data-pointer-focus]:focus-visible {
+  outline: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
