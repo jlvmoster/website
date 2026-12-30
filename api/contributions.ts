@@ -1,4 +1,5 @@
 import { createPrivateKey, createSign } from "node:crypto";
+import { getCache } from "@vercel/functions";
 
 const GITHUB_API = "https://api.github.com";
 const INSTALLATION_URL = `${GITHUB_API}/users/jlvmoster/installation`;
@@ -32,18 +33,30 @@ const LEVELS = {
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIMEOUT_MS = 8000;
 const API_VERSION = "2026-03-10";
-// Fresh for 1 hour, then stale for 23 more hours while the CDN revalidates.
-// A revoked or expired token therefore surfaces as a 503 within about a day.
+// Fixed key: Hobby shares one runtime cache across the team, and entries
+// survive deployments. Nothing from the request is part of the key.
+export const CONTRIBUTIONS_CACHE_KEY = "moster-dev:contributions:v1";
+const REFRESH_TTL_S = 30;
+const DATA_TTL_S = 3600;
+const PAUSE_TTL_S = 300;
+const PAUSE_CAP_S = 86400;
+// CDN: fresh for 1 hour, then stale for up to 23 more hours while it
+// revalidates, so a response can be about a day old. The runtime cache holds
+// the same payload for 1 hour, so a CDN miss usually skips GitHub. A failed
+// refresh pauses GitHub for at least 5 minutes.
 const SUCCESS_CACHE =
   "public, max-age=0, s-maxage=3600, stale-while-revalidate=82800";
 const GENERIC_ERROR = { error: "Contributions unavailable" };
+const REFRESH_MARKER = { refresh: true };
+const PAUSE_MARKER = { pause: true };
 
 type Reason =
   | "config_missing"
   | "key_invalid"
   | "app_rejected"
   | "upstream_error"
-  | "bad_payload";
+  | "bad_payload"
+  | "cache_unavailable";
 
 type Day = { date: string; count: number; level: 0 | 1 | 2 | 3 | 4 };
 
@@ -54,20 +67,32 @@ type FetchLike = (
   init?: RequestInit,
 ) => Promise<Response>;
 
+export type ContributionsCache = {
+  get: (key: string) => Promise<unknown>;
+  set: (
+    key: string,
+    value: unknown,
+    options?: { ttl?: number },
+  ) => Promise<void>;
+};
+
 type Deps = {
   fetchImpl?: FetchLike;
   timeoutMs?: number;
   clientId?: string | undefined;
   privateKey?: string | undefined;
   now?: () => number;
+  cache?: ContributionsCache;
   log?: (reason: Reason) => void;
 };
 
 class Fail extends Error {
   reason: Reason;
-  constructor(reason: Reason) {
+  headers?: Headers;
+  constructor(reason: Reason, headers?: Headers) {
     super(reason);
     this.reason = reason;
+    this.headers = headers;
   }
 }
 
@@ -88,6 +113,11 @@ function fail(reason: Reason, log: (reason: Reason) => void): Response {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
+}
+
+function onlyKeys(value: Record<string, unknown>, keys: string[]): boolean {
+  const actual = Object.keys(value);
+  return actual.length === keys.length && keys.every((key) => key in value);
 }
 
 function normalizePem(value: string): string {
@@ -138,6 +168,26 @@ function appCallReason(response: Response): Reason {
   return "upstream_error";
 }
 
+async function withDeadline<T>(
+  deadline: number,
+  work: () => Promise<T>,
+  reason: Reason,
+): Promise<T> {
+  const remaining = deadline - Date.now();
+  if (remaining <= 0) throw new Fail(reason);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      work(),
+      new Promise<T>((_, reject) => {
+        timer = setTimeout(() => reject(new Fail(reason)), remaining);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 async function githubFetch(
   fetchImpl: FetchLike,
   url: string,
@@ -157,7 +207,7 @@ async function githubFetch(
     throw new Fail("upstream_error");
   }
   if (response.status >= 300 && response.status < 400) {
-    throw new Fail("upstream_error");
+    throw new Fail("upstream_error", response.headers);
   }
   return response;
 }
@@ -175,8 +225,56 @@ async function readJson(response: Response): Promise<unknown> {
   try {
     return await response.json();
   } catch {
-    throw new Fail("bad_payload");
+    throw new Fail("bad_payload", response.headers);
   }
+}
+
+function parseDay(value: unknown): Day | null {
+  if (!isRecord(value) || !onlyKeys(value, ["date", "count", "level"])) {
+    return null;
+  }
+  if (typeof value.date !== "string" || !DATE.test(value.date)) return null;
+  if (
+    typeof value.count !== "number" ||
+    !Number.isInteger(value.count) ||
+    value.count < 0
+  ) {
+    return null;
+  }
+  if (
+    value.level !== 0 &&
+    value.level !== 1 &&
+    value.level !== 2 &&
+    value.level !== 3 &&
+    value.level !== 4
+  ) {
+    return null;
+  }
+  return { date: value.date, count: value.count, level: value.level };
+}
+
+function parseStoredPayload(value: unknown): ContributionsPayload | null {
+  if (!isRecord(value) || !onlyKeys(value, ["total", "days"])) return null;
+  if (
+    typeof value.total !== "number" ||
+    !Number.isInteger(value.total) ||
+    value.total < 0 ||
+    !Array.isArray(value.days) ||
+    value.days.length === 0
+  ) {
+    return null;
+  }
+  const days: Day[] = [];
+  for (const day of value.days) {
+    const parsed = parseDay(day);
+    if (!parsed) return null;
+    days.push(parsed);
+  }
+  return { total: value.total, days };
+}
+
+function isMarker(value: unknown, key: "refresh" | "pause"): boolean {
+  return isRecord(value) && onlyKeys(value, [key]) && value[key] === true;
 }
 
 function parseCalendar(payload: unknown): ContributionsPayload | null {
@@ -229,6 +327,39 @@ function parseCalendar(payload: unknown): ContributionsPayload | null {
   return { total: calendar.totalContributions, days };
 }
 
+function retryAfterSeconds(value: string | null, nowMs: number): number | null {
+  if (!value) return null;
+  if (/^\d+$/.test(value)) {
+    const seconds = Number(value);
+    return Number.isSafeInteger(seconds) ? seconds : null;
+  }
+  const at = Date.parse(value);
+  if (!Number.isFinite(at)) return null;
+  const seconds = Math.ceil((at - nowMs) / 1000);
+  return seconds > 0 ? seconds : null;
+}
+
+function resetWaitSeconds(headers: Headers, nowMs: number): number | null {
+  if (headers.get("x-ratelimit-remaining") !== "0") return null;
+  const reset = headers.get("x-ratelimit-reset");
+  if (!reset || !/^\d+$/.test(reset)) return null;
+  const epoch = Number(reset);
+  if (!Number.isSafeInteger(epoch)) return null;
+  const seconds = epoch - Math.floor(nowMs / 1000);
+  return seconds > 0 ? seconds : null;
+}
+
+function pauseTtl(headers: Headers | undefined, nowMs: number): number {
+  let ttl = PAUSE_TTL_S;
+  if (headers) {
+    const retry = retryAfterSeconds(headers.get("retry-after"), nowMs);
+    if (retry !== null) ttl = Math.max(ttl, retry);
+    const reset = resetWaitSeconds(headers, nowMs);
+    if (reset !== null) ttl = Math.max(ttl, reset);
+  }
+  return Math.min(ttl, PAUSE_CAP_S);
+}
+
 async function installationToken(
   fetchImpl: FetchLike,
   jwt: string,
@@ -240,7 +371,9 @@ async function installationToken(
     { method: "GET", headers: githubHeaders(jwt) },
     deadline,
   );
-  if (installation.status !== 200) throw new Fail(appCallReason(installation));
+  if (installation.status !== 200) {
+    throw new Fail(appCallReason(installation), installation.headers);
+  }
   const installationBody = await readJson(installation);
   if (
     !isRecord(installationBody) ||
@@ -248,7 +381,7 @@ async function installationToken(
     !Number.isInteger(installationBody.id) ||
     installationBody.id <= 0
   ) {
-    throw new Fail("bad_payload");
+    throw new Fail("bad_payload", installation.headers);
   }
 
   const minted = await githubFetch(
@@ -257,16 +390,97 @@ async function installationToken(
     { method: "POST", headers: githubHeaders(jwt) },
     deadline,
   );
-  if (minted.status !== 201) throw new Fail(appCallReason(minted));
+  if (minted.status !== 201) {
+    throw new Fail(appCallReason(minted), minted.headers);
+  }
   const mintedBody = await readJson(minted);
   if (
     !isRecord(mintedBody) ||
     typeof mintedBody.token !== "string" ||
     mintedBody.token.trim() === ""
   ) {
-    throw new Fail("bad_payload");
+    throw new Fail("bad_payload", minted.headers);
   }
   return mintedBody.token;
+}
+
+async function loadCalendar(
+  fetchImpl: FetchLike,
+  clientId: string,
+  privateKey: string,
+  nowMs: number,
+  deadline: number,
+): Promise<ContributionsPayload> {
+  const jwt = signAppJwt(clientId, privateKey, nowMs);
+  const token = await installationToken(fetchImpl, jwt, deadline);
+  const response = await githubFetch(
+    fetchImpl,
+    GITHUB_GRAPHQL,
+    {
+      method: "POST",
+      headers: {
+        ...githubHeaders(token),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ query: QUERY }),
+    },
+    deadline,
+  );
+
+  if (response.status === 401) throw new Fail("app_rejected", response.headers);
+  if (response.status === 403 && isRateLimit(response)) {
+    throw new Fail("upstream_error", response.headers);
+  }
+  if (response.status !== 200) {
+    throw new Fail("upstream_error", response.headers);
+  }
+
+  const payload = await readJson(response);
+  if (isRecord(payload) && Array.isArray(payload.errors)) {
+    const rejected = payload.errors.some((error) => {
+      if (!isRecord(error) || typeof error.type !== "string") return false;
+      return error.type === "UNAUTHORIZED" || error.type === "FORBIDDEN";
+    });
+    throw new Fail(rejected ? "app_rejected" : "bad_payload", response.headers);
+  }
+
+  const parsed = parseCalendar(payload);
+  if (!parsed) throw new Fail("bad_payload", response.headers);
+  return parsed;
+}
+
+async function cacheGet(
+  cache: ContributionsCache,
+  deadline: number,
+): Promise<unknown> {
+  try {
+    return await withDeadline(
+      deadline,
+      () => cache.get(CONTRIBUTIONS_CACHE_KEY),
+      "cache_unavailable",
+    );
+  } catch (error) {
+    if (error instanceof Fail) throw error;
+    throw new Fail("cache_unavailable");
+  }
+}
+
+async function cacheSet(
+  cache: ContributionsCache,
+  value: unknown,
+  ttl: number,
+  deadline: number,
+): Promise<void> {
+  try {
+    await withDeadline(
+      deadline,
+      () => cache.set(CONTRIBUTIONS_CACHE_KEY, value, { ttl }),
+      "cache_unavailable",
+    );
+  } catch (error) {
+    if (error instanceof Fail) throw error;
+    throw new Fail("cache_unavailable");
+  }
 }
 
 export async function handleContributions(
@@ -294,44 +508,58 @@ export async function handleContributions(
   const timeoutMs = deps.timeoutMs ?? TIMEOUT_MS;
   const deadline = Date.now() + timeoutMs;
   const now = deps.now ?? Date.now;
+  const cache = deps.cache ?? getCache();
+
+  let stored: unknown;
+  try {
+    stored = await cacheGet(cache, deadline);
+  } catch {
+    return fail("cache_unavailable", log);
+  }
+
+  const cached = parseStoredPayload(stored);
+  if (cached) return json(cached, 200, SUCCESS_CACHE);
+  if (isMarker(stored, "pause") || isMarker(stored, "refresh")) {
+    return fail(
+      isMarker(stored, "pause") ? "upstream_error" : "cache_unavailable",
+      log,
+    );
+  }
+
+  // The runtime cache client turns read and write errors into a miss, and a
+  // paused Hobby cache can look empty too. Prove the write before calling GitHub.
+  try {
+    await cacheSet(cache, REFRESH_MARKER, REFRESH_TTL_S, deadline);
+    const confirmed = await cacheGet(cache, deadline);
+    if (!isMarker(confirmed, "refresh")) {
+      return fail("cache_unavailable", log);
+    }
+  } catch {
+    return fail("cache_unavailable", log);
+  }
 
   try {
-    const jwt = signAppJwt(clientId.trim(), privateKey, now());
-    const token = await installationToken(fetchImpl, jwt, deadline);
-    const response = await githubFetch(
+    const parsed = await loadCalendar(
       fetchImpl,
-      GITHUB_GRAPHQL,
-      {
-        method: "POST",
-        headers: {
-          ...githubHeaders(token),
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ query: QUERY }),
-      },
+      clientId.trim(),
+      privateKey,
+      now(),
       deadline,
     );
-
-    if (response.status === 401) throw new Fail("app_rejected");
-    if (response.status === 403 && isRateLimit(response)) {
-      throw new Fail("upstream_error");
+    try {
+      await cacheSet(cache, parsed, DATA_TTL_S, deadline);
+    } catch {
+      // The 30-second refresh marker still limits repeats if this write fails.
     }
-    if (response.status !== 200) throw new Fail("upstream_error");
-
-    const payload = await readJson(response);
-    if (isRecord(payload) && Array.isArray(payload.errors)) {
-      const rejected = payload.errors.some((error) => {
-        if (!isRecord(error) || typeof error.type !== "string") return false;
-        return error.type === "UNAUTHORIZED" || error.type === "FORBIDDEN";
-      });
-      throw new Fail(rejected ? "app_rejected" : "bad_payload");
-    }
-
-    const parsed = parseCalendar(payload);
-    if (!parsed) throw new Fail("bad_payload");
     return json(parsed, 200, SUCCESS_CACHE);
   } catch (error) {
     const reason = error instanceof Fail ? error.reason : "upstream_error";
+    const headers = error instanceof Fail ? error.headers : undefined;
+    try {
+      await cacheSet(cache, PAUSE_MARKER, pauseTtl(headers, now()), deadline);
+    } catch {
+      // Still return the generic failure if the pause cannot be stored.
+    }
     return fail(reason, log);
   }
 }

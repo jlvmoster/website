@@ -64,7 +64,7 @@ Current state: v2 redesign complete. Multi-page React 19 SPA via `react-router-d
 ## Key files
 
 - `src/pages/` — one routed component per URL (HomePage, AboutPage, ArticlesPage, ArticlePage, ProjectsPage, ProjectPage, UsesPage, NotFoundPage). Page bodies live here, not in `src/components/`.
-- `api/contributions.ts` — Vercel Function for `/api/contributions`. Reads `CONTRIBUTIONS_APP_CLIENT_ID` and `CONTRIBUTIONS_APP_PRIVATE_KEY` on the server only.
+- `api/contributions.ts` — Vercel Function for `/api/contributions`. Reads `CONTRIBUTIONS_APP_CLIENT_ID` and `CONTRIBUTIONS_APP_PRIVATE_KEY` on the server only. Caches a successful calendar in the runtime cache for 1 hour and pauses GitHub after a failure.
 - `src/components/` — handwritten primitives (LayoutShell, Header, Footer, Container, Card, SimpleLayout, Section, Prose, Avatar, ThemeToggle, MobileNavigation, ArticleLayout, NeighborNav, SocialLink, DocumentMeta, icons) plus `home/` subfolder for Resume/ArticleCard. NeighborNav is shared by the article and project pages.
 - `src/components/DocumentMeta.tsx` — sets `document.title` and updates the description, canonical link, and social tags when the route changes. Pages do not render a title, description, or canonical.
 - `src/content/articles/index.ts` — article loader (`getAllArticles()`, `getArticleBySlug()`); each article is `src/content/articles/<slug>.tsx` exporting `meta`, `readingMinutes`, and a default component. Adding an article is two edits: drop the TSX file, register it in the `modules` record. Current slugs: `building-a-trustworthy-llm-wiki`, `how-i-built-moster-dev`, `hello-world`.
