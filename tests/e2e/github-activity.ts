@@ -309,11 +309,84 @@ export async function advanceSlowContributionsClock(
   expect(elapsed).toBeLessThan(CONTRIBUTIONS_TIMEOUT_MS);
 }
 
-export async function expectHangGapClosed(page: Page, hangingTop: number) {
+export async function expectHangShowsError(page: Page, hangingTop: number) {
   await expect
-    .poll(async () => hangingTop - (await writingTop(page)))
-    .toBeGreaterThan(200);
-  await expectGraphAbsent(page);
+    .poll(async () => Math.abs(hangingTop - (await writingTop(page))))
+    .toBeLessThanOrEqual(1);
+  await expectGraphError(page);
+}
+
+export async function expectGraphError(page: Page) {
+  await expect(
+    page.getByRole("heading", { name: "GitHub activity" }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "@jlvmoster" })).toBeVisible();
+  await expect(page.getByRole("status")).toContainText(
+    "Couldn't load GitHub activity.",
+  );
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+  await expect(
+    page.getByText("It's my pleasure to invite you into my portfolio."),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Writing" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Work" })).toBeVisible();
+}
+
+export async function expectGraphLoading(page: Page) {
+  const section = page.locator(
+    'section[aria-labelledby="github-activity-heading"]',
+  );
+  await expect(
+    page.getByRole("heading", { name: "GitHub activity" }),
+  ).toBeVisible();
+  await expect(section).toHaveAttribute("aria-busy", "true");
+  await expect(section.locator("[aria-hidden='true']").first()).toBeVisible();
+}
+
+export async function activityCardHeight(page: Page) {
+  return page.evaluate(() => {
+    const section = document.querySelector(
+      'section[aria-labelledby="github-activity-heading"]',
+    );
+    const card = section?.children[1];
+    if (!(card instanceof HTMLElement)) throw new Error("activity card");
+    return card.getBoundingClientRect().height;
+  });
+}
+
+export async function skeletonAnimationName(page: Page) {
+  return page.evaluate(() => {
+    const cell = document.querySelector(
+      'section[aria-labelledby="github-activity-heading"] [aria-hidden="true"] span.rounded-\\[2px\\]',
+    );
+    if (!(cell instanceof HTMLElement)) throw new Error("skeleton cell");
+    return getComputedStyle(cell).animationName;
+  });
+}
+
+export async function retryContributionsAfterFailure(page: Page) {
+  // Dev Strict Mode mounts twice, so the first successful retry is not call 2.
+  let succeed = false;
+  await page.route("**/api/contributions", async (route) => {
+    if (!succeed) {
+      await route.fulfill({
+        status: 503,
+        contentType: "application/json",
+        headers: { "Cache-Control": "no-store" },
+        body: JSON.stringify({ error: "Contributions unavailable" }),
+      });
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(contributionsStub()),
+    });
+  });
+  return () => {
+    succeed = true;
+  };
 }
 
 export async function malformedContributions(page: Page) {
@@ -506,14 +579,3 @@ export async function scrollGraphToward(page: Page, target: number) {
 }
 
 export { LANDSCAPE, PORTRAIT };
-
-export async function expectGraphAbsent(page: Page) {
-  await expect(
-    page.getByRole("heading", { name: "GitHub activity" }),
-  ).toHaveCount(0);
-  await expect(
-    page.getByText("It's my pleasure to invite you into my portfolio."),
-  ).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Writing" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Work" })).toBeVisible();
-}

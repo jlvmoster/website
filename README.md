@@ -21,7 +21,7 @@ Home can show the last year of GitHub activity for `jlvmoster`. The browser call
 
 The app has no permissions. It exists so the function can read the contribution calendar, including private counts, without a personal token. Set `CONTRIBUTIONS_APP_CLIENT_ID` and `CONTRIBUTIONS_APP_PRIVATE_KEY` in Vercel for Production and Preview. The private key is the PEM GitHub downloads; the function accepts real line breaks or literal `\n`. Both values stay on the server. The key does not expire. To replace it, generate a new private key on the app, update `CONTRIBUTIONS_APP_PRIVATE_KEY`, then delete the old key.
 
-A successful calendar is kept in the regional runtime cache for 1 hour under one fixed key, and the CDN may serve that response for 1 hour and then a stale copy for up to 23 more hours while it revalidates. Query strings and request headers do not create a new cache entry. If either variable is missing, the key is invalid, GitHub rejects the app, GitHub is unavailable, or the runtime cache cannot be read back, `/api/contributions` responds 503 and the Home section stays hidden. After a GitHub failure the function pauses further GitHub calls for at least 5 minutes, or longer when GitHub asks, up to 24 hours. Local `bun run dev` and `bun run preview` serve the same route. Set `CONTRIBUTIONS_STUB=1` only when you want local fixture data instead of calling GitHub.
+A successful calendar is kept in the regional runtime cache for 1 hour under one fixed key, and the CDN may serve that response for 1 hour and then a stale copy for up to 23 more hours while it revalidates. Query strings and request headers do not create a new cache entry. If either variable is missing, the key is invalid, GitHub rejects the app, GitHub is unavailable, or the runtime cache cannot be read back, `/api/contributions` responds 503 and Home keeps the section with a retry message. After a GitHub failure the function pauses further GitHub calls for at least 5 minutes, or longer when GitHub asks, up to 24 hours. Local `bun run dev` and `bun run preview` serve the same route. Set `CONTRIBUTIONS_STUB=1` only when you want local fixture data instead of calling GitHub.
 
 ## Quickstart
 
@@ -47,17 +47,17 @@ bun run dev              # http://localhost:3000 with HMR
 
 ## Routes
 
-| Path                 | What                                                                                                                                                              |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/`                  | Hero (verbatim "my pleasure" copy, three socials, and mailto), GitHub contribution graph, up to 4 most-recent articles, Resume timeline + Download CV.            |
-| `/api/contributions` | Last-year contribution calendar for `jlvmoster`. Needs the GitHub App variables. Without either, the function returns 503 and Home hides the graph.               |
-| `/about`             | Portrait + multi-paragraph bio + social column with mailto.                                                                                                       |
-| `/articles`          | Reverse-chronological list of typed TSX article modules.                                                                                                          |
-| `/articles/:slug`    | Individual article rendered via `ArticleLayout` + `<Prose>` (back-arrow navigates to `/articles`).                                                                |
-| `/projects`          | Grid of project cards. Each card links to that project's case study.                                                                                              |
-| `/projects/:slug`    | Case study from typed project content. "Back to projects" is always shown; previous/next render only when another project exists. Unknown slugs use the site 404. |
-| `/uses`              | Section-based list of hardware, AI tools (including the LLM Wiki Harness), skills & plugins, and the Barista's counter.                                           |
-| `*`                  | Minimal NotFoundPage.                                                                                                                                             |
+| Path                 | What                                                                                                                                                                 |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`                  | Hero (verbatim "my pleasure" copy, three socials, and mailto), GitHub contribution graph, up to 4 most-recent articles, Resume timeline + Download CV.               |
+| `/api/contributions` | Last-year contribution calendar for `jlvmoster`. Needs the GitHub App variables. Without either, the function returns 503 and Home keeps the section with Try again. |
+| `/about`             | Portrait + multi-paragraph bio + social column with mailto.                                                                                                          |
+| `/articles`          | Reverse-chronological list of typed TSX article modules.                                                                                                             |
+| `/articles/:slug`    | Individual article rendered via `ArticleLayout` + `<Prose>` (back-arrow navigates to `/articles`).                                                                   |
+| `/projects`          | Grid of project cards. Each card links to that project's case study.                                                                                                 |
+| `/projects/:slug`    | Case study from typed project content. "Back to projects" is always shown; previous/next render only when another project exists. Unknown slugs use the site 404.    |
+| `/uses`              | Section-based list of hardware, AI tools (including the LLM Wiki Harness), skills & plugins, and the Barista's counter.                                              |
+| `*`                  | Minimal NotFoundPage.                                                                                                                                                |
 
 Hard-refresh on a known route returns 200 from Vercel. `/`, `/about`, `/articles`, `/projects`, `/uses`, a known `/articles/<slug>`, and a known `/projects/<slug>` are files under `dist/`. `vercel.json` redirects `/index.html` and `*/index.html` to the slashless URL, and rewrites are a fallback when no file matches. Mixed-case canonical routes such as `/About` or `/Articles/hello-world` 308 to the lowercase slashless URL. An unknown article slug returns HTTP 404 with the article-not-found shell. Any other unknown path, including an unknown project slug, returns HTTP 404 with the site 404 shell. An unknown article slug still renders the article-not-found page. An unknown project slug renders NotFoundPage.
 

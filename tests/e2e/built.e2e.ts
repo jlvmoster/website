@@ -3,14 +3,16 @@ import { parseContributions } from "../../src/lib/contributions";
 import { metaForPathname } from "../../src/lib/siteMeta";
 import { expectLowercaseCanonicalRedirects } from "./canonical-redirects";
 import {
+  activityCardHeight,
   advanceSlowContributionsClock,
   CONTRIBUTIONS_TIMEOUT_MS,
   contributionsEndingOn,
   contributionsRequestAt,
   delayContributions,
-  expectGraphAbsent,
+  expectGraphError,
+  expectGraphLoading,
   expectGraphVisible,
-  expectHangGapClosed,
+  expectHangShowsError,
   expectMonthLabelsIntact,
   expectNewestWeeks,
   failContributions,
@@ -27,9 +29,11 @@ import {
   openGraphAt,
   PORTRAIT,
   pauseContributionsClock,
+  retryContributionsAfterFailure,
   rotateGraph,
   scrollGraphToward,
   scrollGraphWithKeys,
+  skeletonAnimationName,
   stubContributions,
   stubContributionsPayload,
   weekdayAlignment,
@@ -650,23 +654,23 @@ test("built home shows the GitHub contribution graph from stubbed data", async (
   await expectGraphVisible(page);
 });
 
-test("built home hides the GitHub graph when the request fails", async ({
+test("built home shows a retry message when the GitHub request fails", async ({
   page,
 }) => {
   await failContributions(page);
   await page.goto("/");
-  await expectGraphAbsent(page);
+  await expectGraphError(page);
 });
 
-test("built home hides the GitHub graph when the payload is malformed", async ({
+test("built home shows a retry message when the GitHub payload is malformed", async ({
   page,
 }) => {
   await malformedContributions(page);
   await page.goto("/");
-  await expectGraphAbsent(page);
+  await expectGraphError(page);
 });
 
-test("built home hides the GitHub graph when the request hangs", async ({
+test("built home shows a retry message when the GitHub request hangs", async ({
   page,
 }) => {
   await installContributionsClock(page);
@@ -676,10 +680,10 @@ test("built home hides the GitHub graph when the request hangs", async ({
   await pauseContributionsClock(page);
   const hangingTop = await writingTop(page);
   await page.clock.fastForward(CONTRIBUTIONS_TIMEOUT_MS);
-  await expectHangGapClosed(page, hangingTop);
+  await expectHangShowsError(page, hangingTop);
 });
 
-test("built home hides the GitHub graph when the response body hangs", async ({
+test("built home shows a retry message when the GitHub response body hangs", async ({
   page,
 }) => {
   await installContributionsClock(page);
@@ -690,10 +694,52 @@ test("built home hides the GitHub graph when the response body hangs", async ({
     await pauseContributionsClock(page);
     const hangingTop = await writingTop(page);
     await page.clock.fastForward(CONTRIBUTIONS_TIMEOUT_MS);
-    await expectHangGapClosed(page, hangingTop);
+    await expectHangShowsError(page, hangingTop);
   } finally {
     await stop();
   }
+});
+
+test("built home GitHub skeleton matches the loaded wall and stays busy", async ({
+  page,
+}) => {
+  const release = await delayContributions(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expectGraphLoading(page);
+  const loadingHeight = await activityCardHeight(page);
+  release();
+  await expectGraphVisible(page);
+  const loadedHeight = await activityCardHeight(page);
+  expect(Math.abs(loadedHeight - loadingHeight)).toBeLessThanOrEqual(1);
+});
+
+test("built home GitHub retry loads the wall and starts on the newest weeks", async ({
+  page,
+}) => {
+  const allowRetrySuccess = await retryContributionsAfterFailure(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expectGraphError(page);
+  const errorHeight = await activityCardHeight(page);
+  allowRetrySuccess();
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expectGraphLoading(page);
+  await expectGraphVisible(page);
+  await expectNewestWeeks(page);
+  const loadedHeight = await activityCardHeight(page);
+  expect(Math.abs(loadedHeight - errorHeight)).toBeLessThanOrEqual(1);
+});
+
+test("built home GitHub skeleton does not animate when motion is reduced", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const release = await delayContributions(page);
+  await page.goto("/");
+  await expectGraphLoading(page);
+  expect(await skeletonAnimationName(page)).toBe("none");
+  release();
 });
 
 test("built home shows the GitHub graph when a slow request finishes in time", async ({

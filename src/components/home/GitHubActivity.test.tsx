@@ -10,8 +10,13 @@ test("GitHubActivity reserves space while loading and does not render an error",
       <GitHubActivity />
     </MemoryRouter>,
   );
-  expect(html).toContain("invisible");
-  expect(html).toContain("Scroll for earlier weeks");
+  expect(html).toContain("GitHub activity");
+  expect(html).toContain("@jlvmoster");
+  expect(html).toContain('aria-busy="true"');
+  expect(html).toContain('aria-hidden="true"');
+  expect(html).toContain("motion-safe:animate-pulse");
+  expect(html).not.toContain("Couldn't load GitHub activity.");
+  expect(html).not.toContain("Try again");
   expect(html).not.toContain("Contributions unavailable");
 });
 

@@ -37,4 +37,4 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 - [About contact and CV](./about-contact.md) covers copying the email address on About, the GitHub, Instagram, and LinkedIn contact links, and the CV download.
 - [Articles and projects](./articles-projects.md) covers opening an article and a project case study from their lists, going back, and moving between neighbors.
 - [Not found and canonical redirects](./not-found.md) covers unknown paths, unknown article slugs, and mixed-case redirects.
-- [GitHub activity](./github-activity.md) covers the Home contribution graph, the quiet failure state, and sideways scrolling on a phone.
+- [GitHub activity](./github-activity.md) covers the Home contribution graph, the loading skeleton, the retry message, and sideways scrolling on a phone.
