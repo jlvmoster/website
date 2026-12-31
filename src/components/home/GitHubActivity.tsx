@@ -32,6 +32,10 @@ const WEEKDAYS = [
 
 type Status = "loading" | "ready" | "hidden";
 
+// `/api/contributions` allows 8s of work plus 1s for a cache write. 15s leaves
+// room for cold start and the browser round trip, then hides a hung request.
+export const CONTRIBUTIONS_TIMEOUT_MS = 15_000;
+
 function scrollToLatest(node: HTMLElement) {
   node.scrollLeft = node.scrollWidth;
 }
@@ -320,7 +324,12 @@ export function GitHubActivity() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/contributions")
+    const controller = new AbortController();
+    const timer = setTimeout(
+      () => controller.abort(),
+      CONTRIBUTIONS_TIMEOUT_MS,
+    );
+    fetch("/api/contributions", { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) return null;
         return parseContributions(await response.json());
@@ -336,9 +345,14 @@ export function GitHubActivity() {
       })
       .catch(() => {
         if (!cancelled) setStatus("hidden");
+      })
+      .finally(() => {
+        clearTimeout(timer);
       });
     return () => {
       cancelled = true;
+      clearTimeout(timer);
+      controller.abort();
     };
   }, []);
 

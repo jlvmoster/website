@@ -2,15 +2,22 @@ import { expect, test } from "@playwright/test";
 import { metaForPathname } from "../../src/lib/siteMeta";
 import { expectLowercaseCanonicalRedirects } from "./canonical-redirects";
 import {
+  advanceSlowContributionsClock,
+  CONTRIBUTIONS_TIMEOUT_MS,
   contributionsEndingOn,
+  contributionsRequestAt,
   delayContributions,
   expectGraphAbsent,
   expectGraphVisible,
+  expectHangGapClosed,
   expectMonthLabelsIntact,
   expectNewestWeeks,
   failContributions,
   focusOutlineBox,
   graphScroll,
+  hangContributions,
+  hangContributionsBody,
+  installContributionsClock,
   LANDSCAPE,
   lastWeekRightEdge,
   leftmostVisibleMonthWeeks,
@@ -18,6 +25,7 @@ import {
   monthLabelVisibility,
   openGraphAt,
   PORTRAIT,
+  pauseContributionsClock,
   rotateGraph,
   scrollGraphToward,
   scrollGraphWithKeys,
@@ -637,6 +645,83 @@ test("built home hides the GitHub graph when the payload is malformed", async ({
   await malformedContributions(page);
   await page.goto("/");
   await expectGraphAbsent(page);
+});
+
+test("built home hides the GitHub graph when the request hangs", async ({
+  page,
+}) => {
+  await installContributionsClock(page);
+  await hangContributions(page);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Writing" })).toBeVisible();
+  await pauseContributionsClock(page);
+  const hangingTop = await writingTop(page);
+  await page.clock.fastForward(CONTRIBUTIONS_TIMEOUT_MS);
+  await expectHangGapClosed(page, hangingTop);
+});
+
+test("built home hides the GitHub graph when the response body hangs", async ({
+  page,
+}) => {
+  await installContributionsClock(page);
+  const stop = await hangContributionsBody(page);
+  try {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Writing" })).toBeVisible();
+    await pauseContributionsClock(page);
+    const hangingTop = await writingTop(page);
+    await page.clock.fastForward(CONTRIBUTIONS_TIMEOUT_MS);
+    await expectHangGapClosed(page, hangingTop);
+  } finally {
+    await stop();
+  }
+});
+
+test("built home shows the GitHub graph when a slow request finishes in time", async ({
+  page,
+}) => {
+  await installContributionsClock(page);
+  const release = await delayContributions(page);
+  const requestAt = contributionsRequestAt(page);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Writing" })).toBeVisible();
+  await pauseContributionsClock(page);
+  await advanceSlowContributionsClock(page, await requestAt);
+  release();
+  await expectGraphVisible(page);
+});
+
+test("built leaving Home during a hanging GitHub request causes no errors", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => {
+    errors.push(error.message);
+  });
+  page.on("console", (msg) => {
+    if (msg.type() === "error") errors.push(msg.text());
+  });
+  await hangContributions(page);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Writing" })).toBeVisible();
+  await page
+    .getByRole("navigation")
+    .getByRole("link", { name: "About" })
+    .click();
+  await expect(
+    page.getByRole("heading", {
+      name: "I'm Jalo Moster. I build data systems.",
+    }),
+  ).toBeVisible();
+  expect(
+    errors
+      .filter(
+        (text) =>
+          !text.includes("/_vercel/") &&
+          !text.includes("Failed to load resource"),
+      )
+      .join("\n"),
+  ).toBe("");
 });
 
 test("built GitHub weekday labels line up with their rows at 390 and 1440", async ({
