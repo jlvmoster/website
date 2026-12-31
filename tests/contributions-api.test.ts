@@ -470,6 +470,35 @@ test("malformed GraphQL payload returns 503", async () => {
   });
 });
 
+test("GitHub calendar with an impossible date returns 503", async () => {
+  await expectFailure("bad_payload", async (input) => {
+    if (String(input).endsWith("/installation")) {
+      return Response.json({ id: INSTALLATION_ID });
+    }
+    if (String(input).includes("/access_tokens")) {
+      return Response.json({ token: INSTALL_TOKEN }, { status: 201 });
+    }
+    return Response.json({
+      data: {
+        user: {
+          contributionsCollection: {
+            contributionCalendar: {
+              totalContributions: 1,
+              weeks: [
+                {
+                  contributionDays: [
+                    githubDay("2026-02-30", 1, "FIRST_QUARTILE"),
+                  ],
+                },
+              ],
+            },
+          },
+        },
+      },
+    });
+  });
+});
+
 test("redirects are refused", async () => {
   await expectFailure("upstream_error", async () => {
     return new Response(null, {
@@ -997,6 +1026,27 @@ test("malformed stored data is never served", async () => {
   expect(result.status).toBe(200);
   expect(JSON.parse(result.body).total).toBe(4);
   expect(result.body).not.toContain(REPO);
+  expect(seen).toHaveLength(3);
+  assertCacheClean(cache);
+});
+
+test("stored payload with an impossible calendar date is never served", async () => {
+  const cache = memoryCache();
+  cache.seed({
+    total: 1,
+    days: [{ date: "2026-02-30", count: 1, level: 1 }],
+  });
+  const seen: string[] = [];
+  const response = await handleContributions(request(), {
+    clientId: CLIENT_ID,
+    privateKey: PEM,
+    cache,
+    fetchImpl: happyFetch(Date.now(), seen),
+  });
+  const result = await read(response);
+  expect(result.status).toBe(200);
+  expect(JSON.parse(result.body).total).toBe(4);
+  expect(result.body).not.toContain("2026-02-30");
   expect(seen).toHaveLength(3);
   assertCacheClean(cache);
 });

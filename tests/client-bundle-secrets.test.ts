@@ -45,6 +45,7 @@ test("built client output contains neither App variable nor dummy values", async
     expect(text).not.toContain("CONTRIBUTIONS_APP_PRIVATE_KEY");
     expect(text).not.toContain(DUMMY_CLIENT_ID);
     expect(text).not.toContain(DUMMY_PRIVATE_KEY);
+    // GITHUB_CONTRIBUTIONS_TOKEN is kept on purpose, to catch the old name coming back.
     expect(text).not.toContain("GITHUB_CONTRIBUTIONS_TOKEN");
     expect(text).not.toContain("@vercel/functions");
   }

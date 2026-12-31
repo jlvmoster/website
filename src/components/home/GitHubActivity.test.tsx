@@ -37,5 +37,6 @@ test("ContributionGraph renders the total, labels, and five legend shades", () =
   expect(html).toContain("contribution");
   expect(html).not.toContain("CONTRIBUTIONS_APP_CLIENT_ID");
   expect(html).not.toContain("CONTRIBUTIONS_APP_PRIVATE_KEY");
+  // GITHUB_CONTRIBUTIONS_TOKEN is kept on purpose, to catch the old name coming back.
   expect(html).not.toContain("GITHUB_CONTRIBUTIONS_TOKEN");
 });
