@@ -29,7 +29,7 @@ bun .cursor/skills/verify-website/scripts/verify.ts launch
 bun .cursor/skills/verify-website/scripts/verify.ts doctor
 ```
 
-Read-only. Passes only when the recorded PID is alive, the saved port from state (falling back to `VERIFY_PORT` or `4317`) is owned by that PID or one of its children (`bun` on some machines is a shell wrapper that starts `bun.exe` as a child), HEAD still equals the launched SHA, `/`, `/about`, and `/articles/hello-world` return 200, `/nope-verify` returns 404, and `/About` returns 308. Uncommitted changes under `src/`, `scripts/`, or `vercel.json` are printed as a note, not a failure, because the build under test includes them. Relaunch after editing source so the build is fresh.
+Read-only. Passes only when the recorded PID is alive, the saved port from state (falling back to `VERIFY_PORT` or `4317`) is owned by that PID or one of its children (`bun` on some machines is a shell wrapper that starts `bun.exe` as a child), HEAD still equals the launched SHA, `/`, `/about`, and `/articles/hello-world` return 200, `/nope-verify` returns 404, and `/About` returns 308. Uncommitted changes under `src/`, `api/`, `scripts/`, or `vercel.json` are printed as a note, not a failure, because the build under test includes them. Relaunch after editing source so the build is fresh.
 
 ## Drive
 
@@ -93,4 +93,4 @@ bun $V launch && bun $V doctor && bun $V drive all; bun $V cleanup
 
 ## Relationship to existing checks
 
-`bun run check`, `bun test`, `bun run test:e2e` (47 dev-server tests, including the About email-copy flow), and `bun run test:e2e:built` (24 built tests) stay the gate. This skill adds a per-change, evidence-producing drive of the mapped features, including header active state, mobile-menu close paths, About contact links, and neighbor navigation. Production-only checks (security headers) remain with `bun run test:e2e:production`.
+`bun run check`, `bun test`, `bun run test:e2e` (dev-server suite, including the About email-copy flow), and `bun run test:e2e:built` (built-artifact suite) stay the gate. This skill adds a per-change, evidence-producing drive of the mapped features, including header active state, mobile-menu close paths, About contact links, and neighbor navigation. Production-only checks (security headers) remain with `bun run test:e2e:production`.

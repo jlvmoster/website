@@ -177,6 +177,7 @@ async function doctor() {
     "--short",
     "--",
     "src",
+    "api",
     "scripts",
     "vercel.json",
   ]).out.trim();
