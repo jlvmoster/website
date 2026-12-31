@@ -1,0 +1,41 @@
+import { expect, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router-dom";
+import { contributionsStub } from "../../../scripts/contributions-stub";
+import { ContributionGraph, GitHubActivity } from "./GitHubActivity";
+
+test("GitHubActivity reserves space while loading and does not render an error", () => {
+  const html = renderToStaticMarkup(
+    <MemoryRouter>
+      <GitHubActivity />
+    </MemoryRouter>,
+  );
+  expect(html).toContain("invisible");
+  expect(html).toContain("Scroll for earlier weeks");
+  expect(html).not.toContain("Contributions unavailable");
+});
+
+test("ContributionGraph renders the total, labels, and five legend shades", () => {
+  const data = contributionsStub();
+  const html = renderToStaticMarkup(<ContributionGraph data={data} />);
+  expect(html).toContain("GitHub activity");
+  expect(html).toContain(
+    `${data.total.toLocaleString("en-US")} contributions in the last year`,
+  );
+  expect(html).not.toContain("GitHub contributions in the last year");
+  expect(html).toContain("@jlvmoster");
+  expect(html).toContain("Mon");
+  expect(html).toContain("Wed");
+  expect(html).toContain("Fri");
+  expect(html).toContain("Less");
+  expect(html).toContain("More");
+  expect(html).toContain("bg-accent/25");
+  expect(html).toContain("bg-accent/45");
+  expect(html).toContain("bg-accent/70");
+  expect(html).toContain("bg-accent");
+  expect(html).toContain("scroll for earlier weeks");
+  expect(html).toContain("contribution");
+  expect(html).not.toContain("CONTRIBUTIONS_APP_CLIENT_ID");
+  expect(html).not.toContain("CONTRIBUTIONS_APP_PRIVATE_KEY");
+  expect(html).not.toContain("GITHUB_CONTRIBUTIONS_TOKEN");
+});

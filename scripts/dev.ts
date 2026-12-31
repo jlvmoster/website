@@ -4,6 +4,7 @@ import {
   sitemapXml,
   stampDocument,
 } from "../src/lib/siteMeta";
+import { contributionsResponse } from "./contributions-route";
 
 // Bun bundles the HTML import and injects the dev client only when that
 // import is itself a route. Page routes stamp the shell the same way the build does.
@@ -44,6 +45,7 @@ const server = Bun.serve({
   routes: {
     [shellPath]: index,
     "/": (req) => page(req),
+    "/api/contributions": (req) => contributionsResponse(req),
     "/images/*": (req) => publicAsset(new URL(req.url).pathname),
     "/cv.pdf": new Response(Bun.file("public/cv.pdf")),
     "/favicon.ico": new Response(Bun.file("public/favicon.ico")),

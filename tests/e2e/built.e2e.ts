@@ -1,6 +1,31 @@
 import { expect, test } from "@playwright/test";
 import { metaForPathname } from "../../src/lib/siteMeta";
 import { expectLowercaseCanonicalRedirects } from "./canonical-redirects";
+import {
+  contributionsEndingOn,
+  delayContributions,
+  expectGraphAbsent,
+  expectGraphVisible,
+  expectMonthLabelsIntact,
+  expectNewestWeeks,
+  failContributions,
+  focusOutlineBox,
+  graphScroll,
+  LANDSCAPE,
+  lastWeekRightEdge,
+  leftmostVisibleMonthWeeks,
+  malformedContributions,
+  monthLabelVisibility,
+  openGraphAt,
+  PORTRAIT,
+  rotateGraph,
+  scrollGraphToward,
+  scrollGraphWithKeys,
+  stubContributions,
+  stubContributionsPayload,
+  weekdayAlignment,
+  writingTop,
+} from "./github-activity";
 import { expectMobileMenuAboveAvatar } from "./mobile-menu-stack";
 import { expectThemeColorFollowsTheme } from "./theme-color";
 
@@ -588,4 +613,280 @@ test("mixed-case canonical routes 308 to the lowercase slashless URL", async ({
   request,
 }) => {
   await expectLowercaseCanonicalRedirects(request);
+});
+
+test("built home shows the GitHub contribution graph from stubbed data", async ({
+  page,
+}) => {
+  await stubContributions(page);
+  await page.goto("/");
+  await expectGraphVisible(page);
+});
+
+test("built home hides the GitHub graph when the request fails", async ({
+  page,
+}) => {
+  await failContributions(page);
+  await page.goto("/");
+  await expectGraphAbsent(page);
+});
+
+test("built home hides the GitHub graph when the payload is malformed", async ({
+  page,
+}) => {
+  await malformedContributions(page);
+  await page.goto("/");
+  await expectGraphAbsent(page);
+});
+
+test("built GitHub weekday labels line up with their rows at 390 and 1440", async ({
+  page,
+}) => {
+  await stubContributions(page);
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await expectGraphVisible(page);
+    const alignment = await weekdayAlignment(page);
+    for (const row of alignment) {
+      expect(
+        Math.abs(row.delta),
+        `${row.name} at ${width}px`,
+      ).toBeLessThanOrEqual(2);
+    }
+  }
+});
+
+test("built GitHub graph shows the newest week fully at 390px", async ({
+  page,
+}) => {
+  await stubContributions(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expectGraphVisible(page);
+  const edge = await lastWeekRightEdge(page);
+  expect(edge.lastRight).toBeLessThanOrEqual(edge.regionRight + 0.5);
+});
+
+const WALL_SIZES = [
+  { width: 320, height: 568 },
+  { width: 375, height: 667 },
+  { width: 390, height: 844 },
+  { width: 430, height: 932 },
+  { width: 844, height: 390 },
+] as const;
+
+test("built GitHub month labels are fully visible or hidden at phone sizes", async ({
+  page,
+}) => {
+  await stubContributions(page);
+  for (const size of WALL_SIZES) {
+    await page.setViewportSize(size);
+    await page.goto("/");
+    await expectGraphVisible(page);
+    const open = await monthLabelVisibility(page);
+    expect(open.clipped, `${size.width}x${size.height} open`).toEqual([]);
+    const region = page.getByRole("region", {
+      name: "GitHub contribution graph, scroll for earlier weeks",
+    });
+    await region.evaluate((node) => {
+      node.scrollLeft = 0;
+      node.dispatchEvent(new Event("scroll"));
+    });
+    const oldest = await monthLabelVisibility(page);
+    expect(oldest.clipped, `${size.width}x${size.height} oldest`).toEqual([]);
+    expect(oldest.shown.length).toBeGreaterThan(0);
+  }
+});
+
+test("built GitHub month labels stay intact when the leftmost month has one week", async ({
+  page,
+}) => {
+  await stubContributionsPayload(page, contributionsEndingOn("2026-01-18"));
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/");
+  await expectGraphVisible(page);
+  const leftmost = await leftmostVisibleMonthWeeks(page);
+  expect(leftmost.weeks).toBe(1);
+  const labels = await monthLabelVisibility(page);
+  expect(labels.clipped).toEqual([]);
+});
+
+test("built GitHub graph loading does not shift Writing", async ({ page }) => {
+  for (const size of [...WALL_SIZES, { width: 1280, height: 800 }] as const) {
+    const release = await delayContributions(page);
+    await page.setViewportSize(size);
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Writing" })).toBeVisible();
+    const before = await writingTop(page);
+    release();
+    await expectGraphVisible(page);
+    const after = await writingTop(page);
+    expect(
+      Math.abs(after - before),
+      `${size.width}x${size.height}`,
+    ).toBeLessThanOrEqual(1);
+    await page.unroute("**/api/contributions");
+  }
+});
+
+test("built GitHub graph tap leaves no outline and Tab shows an unclipped outline", async ({
+  page,
+}) => {
+  await stubContributions(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expectGraphVisible(page);
+  const region = page.getByRole("region", {
+    name: "GitHub contribution graph, scroll for earlier weeks",
+  });
+  await region.focus();
+  await page.keyboard.press("ArrowLeft");
+  await region.click();
+  const afterClick = await focusOutlineBox(page);
+  expect(afterClick.focused).toBe(true);
+  expect(afterClick.outlineStyle).toBe("none");
+
+  await page.keyboard.press("ArrowLeft");
+  const afterArrow = await focusOutlineBox(page);
+  expect(afterArrow.focused).toBe(true);
+  expect(afterArrow.outlineStyle).toBe("solid");
+  expect(afterArrow.outlineWidth).toBe("2px");
+  await region.click();
+  const afterSecondClick = await focusOutlineBox(page);
+  expect(afterSecondClick.focused).toBe(true);
+  expect(afterSecondClick.outlineStyle).toBe("none");
+
+  await page.evaluate(() => {
+    (document.activeElement as HTMLElement | null)?.blur();
+  });
+  for (let i = 0; i < 30; i += 1) {
+    await page.keyboard.press("Tab");
+    if (await region.evaluate((node) => node === document.activeElement)) break;
+  }
+  await expect(region).toBeFocused();
+  const afterTab = await focusOutlineBox(page);
+  expect(afterTab.focusVisible).toBe(true);
+  expect(afterTab.outlineStyle).toBe("solid");
+  expect(afterTab.outlineWidth).toBe("2px");
+  expect(afterTab.clipped).toEqual([]);
+
+  const before = await region.evaluate((node) => node.scrollLeft);
+  await page.keyboard.press("ArrowLeft");
+  await expect
+    .poll(() => region.evaluate((node) => node.scrollLeft))
+    .toBeLessThan(before);
+  await page.keyboard.press("Home");
+  await expect.poll(() => region.evaluate((node) => node.scrollLeft)).toBe(0);
+  await page.keyboard.press("End");
+  await expect
+    .poll(() =>
+      region.evaluate(
+        (node) => node.scrollWidth - node.clientWidth - node.scrollLeft,
+      ),
+    )
+    .toBeLessThanOrEqual(1);
+});
+
+test("built GitHub graph keeps the newest weeks after rotating to landscape and back", async ({
+  page,
+}) => {
+  await openGraphAt(page, PORTRAIT);
+  await rotateGraph(page, LANDSCAPE);
+  await expectNewestWeeks(page);
+  await rotateGraph(page, PORTRAIT);
+  await expectNewestWeeks(page);
+
+  await openGraphAt(page, LANDSCAPE);
+  await rotateGraph(page, PORTRAIT);
+  await expectNewestWeeks(page);
+  await rotateGraph(page, LANDSCAPE);
+  await expectNewestWeeks(page);
+});
+
+test("built GitHub graph keeps earlier weeks after rotation, including a clamped middle", async ({
+  page,
+}) => {
+  await openGraphAt(page, PORTRAIT);
+
+  const middle = await scrollGraphToward(page, 200);
+  expect(middle.scrollLeft).toBeGreaterThan(150);
+  expect(middle.scrollLeft).toBeLessThan(250);
+  await rotateGraph(page, LANDSCAPE);
+  await rotateGraph(page, PORTRAIT);
+  const middleBack = await graphScroll(page);
+  expect(middleBack.max - middleBack.scrollLeft).toBeGreaterThan(1);
+  expect(
+    Math.abs(middleBack.scrollLeft - middle.scrollLeft),
+  ).toBeLessThanOrEqual(24);
+
+  await openGraphAt(page, PORTRAIT);
+  const near = await scrollGraphToward(page, 100);
+  expect(near.scrollLeft).toBeGreaterThan(70);
+  expect(near.scrollLeft).toBeLessThan(130);
+  await rotateGraph(page, LANDSCAPE);
+  await rotateGraph(page, PORTRAIT);
+  const nearBack = await graphScroll(page);
+  expect(nearBack.max - nearBack.scrollLeft).toBeGreaterThan(1);
+  expect(Math.abs(nearBack.scrollLeft - near.scrollLeft)).toBeLessThanOrEqual(
+    24,
+  );
+
+  await openGraphAt(page, PORTRAIT);
+  await scrollGraphWithKeys(page, "Home");
+  await expect
+    .poll(() => graphScroll(page).then((pos) => pos.scrollLeft))
+    .toBe(0);
+  await rotateGraph(page, LANDSCAPE);
+  await expect
+    .poll(() => graphScroll(page).then((pos) => pos.scrollLeft))
+    .toBe(0);
+  await rotateGraph(page, PORTRAIT);
+  await expect
+    .poll(() => graphScroll(page).then((pos) => pos.scrollLeft))
+    .toBe(0);
+});
+
+test("built GitHub graph treats a real scroll after rotation as the visitor's choice", async ({
+  page,
+}) => {
+  await openGraphAt(page, PORTRAIT);
+  await scrollGraphToward(page, 200);
+  await rotateGraph(page, LANDSCAPE);
+  await scrollGraphWithKeys(page, "Home");
+  await expect
+    .poll(() => graphScroll(page).then((pos) => pos.scrollLeft))
+    .toBe(0);
+  await scrollGraphWithKeys(page, "End");
+  await expectNewestWeeks(page);
+  await rotateGraph(page, PORTRAIT);
+  await expectNewestWeeks(page);
+  await rotateGraph(page, LANDSCAPE);
+  await expectNewestWeeks(page);
+});
+
+test("built GitHub month labels stay intact after rotating the wall", async ({
+  page,
+}) => {
+  await openGraphAt(page, PORTRAIT);
+  await rotateGraph(page, LANDSCAPE);
+  await expectMonthLabelsIntact(page);
+  await scrollGraphWithKeys(page, "Home");
+  await expectMonthLabelsIntact(page);
+  await rotateGraph(page, PORTRAIT);
+  await expectMonthLabelsIntact(page);
+  await scrollGraphWithKeys(page, "End");
+  await expectMonthLabelsIntact(page);
+});
+
+test("built GitHub graph stays inside a 390px viewport", async ({ page }) => {
+  await stubContributions(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expectGraphVisible(page);
+  const overflow = await page.evaluate(() => ({
+    page: document.documentElement.scrollWidth,
+    view: document.documentElement.clientWidth,
+  }));
+  expect(overflow.page).toBeLessThanOrEqual(overflow.view + 1);
 });
