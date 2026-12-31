@@ -341,6 +341,8 @@ export async function expectGraphLoading(page: Page) {
   ).toBeVisible();
   await expect(section).toHaveAttribute("aria-busy", "true");
   await expect(section.locator("[aria-hidden='true']").first()).toBeVisible();
+  await expect(page.getByRole("status")).toHaveCount(1);
+  await expect(page.getByRole("status")).toHaveText("");
 }
 
 export async function activityCardHeight(page: Page) {

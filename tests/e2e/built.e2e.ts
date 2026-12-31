@@ -731,6 +731,35 @@ test("built home GitHub retry loads the wall and starts on the newest weeks", as
   expect(Math.abs(loadedHeight - errorHeight)).toBeLessThanOrEqual(1);
 });
 
+test("built home GitHub Try again shows a focus ring and retries on Enter", async ({
+  page,
+}) => {
+  const allowRetrySuccess = await retryContributionsAfterFailure(page);
+  await page.goto("/");
+  await expectGraphError(page);
+  const button = page.getByRole("button", { name: "Try again" });
+  for (let i = 0; i < 20; i += 1) {
+    await page.keyboard.press("Tab");
+    if (await button.evaluate((el) => el === document.activeElement)) break;
+  }
+  await expect(button).toBeFocused();
+  const focus = await button.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return {
+      focusVisible: el.matches(":focus-visible"),
+      outlineStyle: style.outlineStyle,
+      outlineWidth: style.outlineWidth,
+    };
+  });
+  expect(focus.focusVisible).toBe(true);
+  expect(focus.outlineStyle).toBe("solid");
+  expect(focus.outlineWidth).toBe("2px");
+  allowRetrySuccess();
+  await page.keyboard.press("Enter");
+  await expectGraphLoading(page);
+  await expectGraphVisible(page);
+});
+
 test("built home GitHub skeleton does not animate when motion is reduced", async ({
   page,
 }) => {

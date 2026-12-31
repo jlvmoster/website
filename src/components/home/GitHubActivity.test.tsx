@@ -15,6 +15,8 @@ test("GitHubActivity reserves space while loading and does not render an error",
   expect(html).toContain('aria-busy="true"');
   expect(html).toContain('aria-hidden="true"');
   expect(html).toContain("motion-safe:animate-pulse");
+  expect(html).toContain('role="status"');
+  expect(html).toContain('aria-live="polite"');
   expect(html).not.toContain("Couldn't load GitHub activity.");
   expect(html).not.toContain("Try again");
   expect(html).not.toContain("Contributions unavailable");

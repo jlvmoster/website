@@ -372,17 +372,14 @@ function GraphError({ onRetry }: { onRetry: () => void }) {
         <div className="invisible" aria-hidden="true">
           <GraphBodyPlaceholder />
         </div>
-        <div
-          role="status"
-          className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-4 text-center"
-        >
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-4 text-center">
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             Couldn't load GitHub activity.
           </p>
           <button
             type="button"
             onClick={onRetry}
-            className="inline-flex cursor-pointer items-center justify-center rounded-md bg-zinc-50 px-3 py-2 text-sm font-medium text-zinc-900 outline-offset-2 transition-[color,background-color] duration-200 ease-out hover:bg-zinc-100 dark:bg-zinc-800/50 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-50"
+            className="inline-flex cursor-pointer items-center justify-center rounded-md bg-zinc-50 px-3 py-2 text-sm font-medium text-zinc-900 transition-[color,background-color] duration-200 ease-out hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent dark:bg-zinc-800/50 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-50"
           >
             Try again
           </button>
@@ -448,6 +445,9 @@ export function GitHubActivity() {
       ) : (
         <GraphPlaceholder />
       )}
+      <p className="sr-only" role="status" aria-live="polite">
+        {status === "error" ? "Couldn't load GitHub activity." : ""}
+      </p>
     </Container>
   );
 }
