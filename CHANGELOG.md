@@ -4,7 +4,7 @@ The home page now shows the last year of GitHub activity, and the graph stays us
 
 ## New
 
-- **GitHub activity on Home.** The home page shows the last year of GitHub contributions under the introduction: a yearly total, a day-by-day graph, and a link to the GitHub profile. If that data cannot be loaded, the rest of the home page stays as it was.
+- **GitHub activity on Home.** The home page shows the last year of GitHub contributions under the introduction: a yearly total, a day-by-day graph, and a link to the GitHub profile. While that data loads, a skeleton holds the same space as the graph. If the data cannot be loaded, the section stays and offers Try again.
 
 ## Improvements
 
@@ -13,7 +13,7 @@ The home page now shows the last year of GitHub activity, and the graph stays us
 
 ## Fixes
 
-- **A stuck request no longer leaves a gap.** If the contribution data never arrives, the home page hides that section after a short wait so Writing stays in its usual place.
+- **A stuck request no longer leaves a gap.** If the contribution data never arrives, the home page keeps that section after a short wait and offers Try again, so Writing stays in its usual place.
 
 ---
 

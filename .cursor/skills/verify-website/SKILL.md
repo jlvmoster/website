@@ -49,7 +49,7 @@ Stable handles used by the recipes:
 - About contact links `GitHub`, `Instagram`, and `LinkedIn` with their external profile URLs.
 - Article back link `Go back to articles`; project back link `Back to projects`; article-not-found link `Back to all articles`. Neighbor nav headings `More writing` and `More projects`.
 - Home link `Download CV` to `/cv.pdf`.
-- Home heading `GitHub activity`, yearly total `contributions in the last year`, profile link `@jlvmoster`, and region `GitHub contribution graph, scroll for earlier weeks`. A failed `/api/contributions` request hides that section.
+- Home heading `GitHub activity`, yearly total `contributions in the last year`, profile link `@jlvmoster`, and region `GitHub contribution graph, scroll for earlier weeks`. A failed `/api/contributions` request keeps that section and shows `Couldn't load GitHub activity.` with a `Try again` button.
 
 Routes: `/`, `/about`, `/articles`, `/articles/:slug` (`building-a-trustworthy-llm-wiki`, `how-i-built-moster-dev`, `hello-world`), `/projects`, `/projects/:slug` (`moster-dev`, `llm-wiki-harness`), `/uses`.
 
