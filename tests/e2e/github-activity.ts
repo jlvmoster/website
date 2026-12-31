@@ -1,8 +1,9 @@
 import { createServer, type Server } from "node:http";
 import { expect, type Page } from "@playwright/test";
 import { contributionsStub } from "../../scripts/contributions-stub";
+import { CONTRIBUTIONS_TIMEOUT_MS } from "../../src/components/home/GitHubActivity";
 
-export { CONTRIBUTIONS_TIMEOUT_MS } from "../../src/components/home/GitHubActivity";
+export { CONTRIBUTIONS_TIMEOUT_MS };
 export const CONTRIBUTIONS_SLOW_MS = 10_000;
 
 const GRAPH =
@@ -279,13 +280,33 @@ export async function hangContributionsBody(page: Page) {
 }
 
 export async function installContributionsClock(page: Page) {
-  const started = Date.now();
-  await page.clock.install({ time: started });
-  return started;
+  await page.clock.install({ time: Date.now() });
 }
 
-export async function pauseContributionsClock(page: Page, started: number) {
-  await page.clock.pauseAt(started + 1_000);
+export function contributionsRequestAt(page: Page) {
+  return page
+    .waitForRequest((request) => request.url().includes("/api/contributions"))
+    .then(() => page.evaluate(() => Date.now()));
+}
+
+export async function pauseContributionsClock(page: Page) {
+  // The installed clock follows real time until pauseAt. Aim a little ahead of
+  // the page clock so a slow Home load cannot make pauseAt target the past.
+  const pauseAt = await page.evaluate(() => Date.now() + 250);
+  await page.clock.pauseAt(pauseAt);
+}
+
+export async function advanceSlowContributionsClock(
+  page: Page,
+  requestAt: number,
+) {
+  const now = await page.evaluate(() => Date.now());
+  const target = requestAt + CONTRIBUTIONS_SLOW_MS;
+  expect(now).toBeLessThan(requestAt + CONTRIBUTIONS_TIMEOUT_MS);
+  if (now < target) await page.clock.fastForward(target - now);
+  const elapsed = (await page.evaluate(() => Date.now())) - requestAt;
+  expect(elapsed).toBeGreaterThan(9_000);
+  expect(elapsed).toBeLessThan(CONTRIBUTIONS_TIMEOUT_MS);
 }
 
 export async function expectHangGapClosed(page: Page, hangingTop: number) {

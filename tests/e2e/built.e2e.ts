@@ -2,9 +2,10 @@ import { expect, test } from "@playwright/test";
 import { metaForPathname } from "../../src/lib/siteMeta";
 import { expectLowercaseCanonicalRedirects } from "./canonical-redirects";
 import {
-  CONTRIBUTIONS_SLOW_MS,
+  advanceSlowContributionsClock,
   CONTRIBUTIONS_TIMEOUT_MS,
   contributionsEndingOn,
+  contributionsRequestAt,
   delayContributions,
   expectGraphAbsent,
   expectGraphVisible,
@@ -649,11 +650,11 @@ test("built home hides the GitHub graph when the payload is malformed", async ({
 test("built home hides the GitHub graph when the request hangs", async ({
   page,
 }) => {
-  const started = await installContributionsClock(page);
+  await installContributionsClock(page);
   await hangContributions(page);
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Writing" })).toBeVisible();
-  await pauseContributionsClock(page, started);
+  await pauseContributionsClock(page);
   const hangingTop = await writingTop(page);
   await page.clock.fastForward(CONTRIBUTIONS_TIMEOUT_MS);
   await expectHangGapClosed(page, hangingTop);
@@ -662,12 +663,12 @@ test("built home hides the GitHub graph when the request hangs", async ({
 test("built home hides the GitHub graph when the response body hangs", async ({
   page,
 }) => {
-  const started = await installContributionsClock(page);
+  await installContributionsClock(page);
   const stop = await hangContributionsBody(page);
   try {
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Writing" })).toBeVisible();
-    await pauseContributionsClock(page, started);
+    await pauseContributionsClock(page);
     const hangingTop = await writingTop(page);
     await page.clock.fastForward(CONTRIBUTIONS_TIMEOUT_MS);
     await expectHangGapClosed(page, hangingTop);
@@ -679,12 +680,13 @@ test("built home hides the GitHub graph when the response body hangs", async ({
 test("built home shows the GitHub graph when a slow request finishes in time", async ({
   page,
 }) => {
-  const started = await installContributionsClock(page);
+  await installContributionsClock(page);
   const release = await delayContributions(page);
+  const requestAt = contributionsRequestAt(page);
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Writing" })).toBeVisible();
-  await pauseContributionsClock(page, started);
-  await page.clock.fastForward(CONTRIBUTIONS_SLOW_MS);
+  await pauseContributionsClock(page);
+  await advanceSlowContributionsClock(page, await requestAt);
   release();
   await expectGraphVisible(page);
 });
