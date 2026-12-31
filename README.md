@@ -72,14 +72,14 @@ src/
   components/             # LayoutShell, Header, Footer, Container, Card, SimpleLayout, Section, Prose,
                           # Avatar, ThemeToggle, MobileNavigation, ArticleLayout, NeighborNav (shared by the article and project pages), SocialLink, DocumentMeta, icons
   components/home/        # Resume, ArticleCard, GitHubActivity
-api/
-  contributions.ts        # Vercel Function: last-year GitHub contribution calendar
   content/articles/       # index.ts (loader + types) + <slug>.tsx (typed TS modules; no MDX)
   content/                # adjacent.ts, projects.ts (list + case studies), uses.ts, resume.ts, nav.ts
   lib/                    # clsx.ts, formatDate.ts, useTheme.ts, siteMeta.ts,
                           # careerYears.ts, atlantaTime.ts, copyEmail.ts, slugify.ts,
-                          # canonicalPath.ts
+                          # canonicalPath.ts, contributions.ts
   styles/globals.css      # Tailwind v4 + @plugin typography + zinc/red tokens + class-based dark
+api/
+  contributions.ts        # Vercel Function: last-year GitHub contribution calendar
 scripts/
   dev.ts                  # Bun.serve dev loop with HMR + SPA fallback; stamps meta per route (unknown paths stay 200); serves /api/contributions
   build.ts                # Bun.build + public/ copy + dist/404.html + per-slug shells
@@ -90,12 +90,15 @@ tests/
   csp.test.ts             # bun test — vercel.json script-src hash matches the inline theme script
   nav.test.ts             # bun test — nav underline and current-page state
   vercel-rewrites.test.ts # bun test — vercel.json rewrites only the registered client routes
+  contributions-api.test.ts # bun test — /api/contributions handler, cache, and GitHub App auth
+  client-bundle-secrets.test.ts # bun test — built client output omits App secrets
   e2e/site.e2e.ts         # Playwright against bun run dev
   e2e/built.e2e.ts        # Playwright against bun run preview
   e2e/production.e2e.ts   # Playwright against moster.dev / PRODUCTION_URL
   e2e/mobile-menu-stack.ts    # shared Playwright helper for mobile-menu stacking
   e2e/theme-color.ts          # shared Playwright helper for theme-color meta
   e2e/canonical-redirects.ts  # shared Playwright helper for mixed-case 308s
+  e2e/github-activity.ts      # shared Playwright helper for the Home GitHub activity graph
   e2e/vercel-share.setup.ts   # Playwright globalSetup for VERCEL_SHARE_URL
 public/
   favicon.ico, robots.txt
