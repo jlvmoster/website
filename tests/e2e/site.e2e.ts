@@ -1,15 +1,21 @@
 import { expect, type Page, test } from "@playwright/test";
 import { careerExperiencePhrase } from "../../src/lib/careerYears";
 import {
+  CONTRIBUTIONS_SLOW_MS,
+  CONTRIBUTIONS_TIMEOUT_MS,
   contributionsEndingOn,
   delayContributions,
   expectGraphAbsent,
   expectGraphVisible,
+  expectHangGapClosed,
   expectMonthLabelsIntact,
   expectNewestWeeks,
   failContributions,
   focusOutlineBox,
   graphScroll,
+  hangContributions,
+  hangContributionsBody,
+  installContributionsClock,
   LANDSCAPE,
   lastWeekRightEdge,
   leftmostVisibleMonthWeeks,
@@ -17,6 +23,7 @@ import {
   monthLabelVisibility,
   openGraphAt,
   PORTRAIT,
+  pauseContributionsClock,
   rotateGraph,
   scrollGraphToward,
   scrollGraphWithKeys,
@@ -1277,6 +1284,80 @@ test("home hides the GitHub graph when the payload is malformed", async ({
   await malformedContributions(page);
   await page.goto("/");
   await expectGraphAbsent(page);
+});
+
+test("home hides the GitHub graph when the request hangs", async ({ page }) => {
+  const started = await installContributionsClock(page);
+  await hangContributions(page);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Writing" })).toBeVisible();
+  await pauseContributionsClock(page, started);
+  const hangingTop = await writingTop(page);
+  await page.clock.fastForward(CONTRIBUTIONS_TIMEOUT_MS);
+  await expectHangGapClosed(page, hangingTop);
+});
+
+test("home hides the GitHub graph when the response body hangs", async ({
+  page,
+}) => {
+  const started = await installContributionsClock(page);
+  const stop = await hangContributionsBody(page);
+  try {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Writing" })).toBeVisible();
+    await pauseContributionsClock(page, started);
+    const hangingTop = await writingTop(page);
+    await page.clock.fastForward(CONTRIBUTIONS_TIMEOUT_MS);
+    await expectHangGapClosed(page, hangingTop);
+  } finally {
+    await stop();
+  }
+});
+
+test("home shows the GitHub graph when a slow request finishes in time", async ({
+  page,
+}) => {
+  const started = await installContributionsClock(page);
+  const release = await delayContributions(page);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Writing" })).toBeVisible();
+  await pauseContributionsClock(page, started);
+  await page.clock.fastForward(CONTRIBUTIONS_SLOW_MS);
+  release();
+  await expectGraphVisible(page);
+});
+
+test("leaving Home during a hanging GitHub request causes no errors", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => {
+    errors.push(error.message);
+  });
+  page.on("console", (msg) => {
+    if (msg.type() === "error") errors.push(msg.text());
+  });
+  await hangContributions(page);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Writing" })).toBeVisible();
+  await page
+    .getByRole("navigation")
+    .getByRole("link", { name: "About" })
+    .click();
+  await expect(
+    page.getByRole("heading", {
+      name: "I'm Jalo Moster. I build data systems.",
+    }),
+  ).toBeVisible();
+  expect(
+    errors
+      .filter(
+        (text) =>
+          !text.includes("/_vercel/") &&
+          !text.includes("Failed to load resource"),
+      )
+      .join("\n"),
+  ).toBe("");
 });
 
 test("GitHub graph scroll area is keyboard reachable and the page does not scroll sideways", async ({

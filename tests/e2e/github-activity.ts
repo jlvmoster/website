@@ -1,5 +1,9 @@
+import { createServer, type Server } from "node:http";
 import { expect, type Page } from "@playwright/test";
 import { contributionsStub } from "../../scripts/contributions-stub";
+
+export { CONTRIBUTIONS_TIMEOUT_MS } from "../../src/components/home/GitHubActivity";
+export const CONTRIBUTIONS_SLOW_MS = 10_000;
 
 const GRAPH =
   '[aria-label="GitHub contribution graph, scroll for earlier weeks"]';
@@ -243,6 +247,52 @@ export async function failContributions(page: Page) {
       body: JSON.stringify({ error: "Contributions unavailable" }),
     });
   });
+}
+
+export async function hangContributions(page: Page) {
+  await page.route("**/api/contributions", async () => {
+    await new Promise(() => {});
+  });
+}
+
+export async function hangContributionsBody(page: Page) {
+  const server: Server = createServer((_req, res) => {
+    res.writeHead(200, {
+      "Content-Type": "application/json",
+      "Access-Control-Allow-Origin": "*",
+    });
+    res.write("{");
+  });
+  await new Promise<void>((resolve) => {
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const address = server.address();
+  const port = typeof address === "object" && address ? address.port : 0;
+  await page.route("**/api/contributions", (route) =>
+    route.continue({ url: `http://127.0.0.1:${port}/` }),
+  );
+  return () =>
+    new Promise<void>((resolve, reject) => {
+      server.closeAllConnections();
+      server.close((error) => (error ? reject(error) : resolve()));
+    });
+}
+
+export async function installContributionsClock(page: Page) {
+  const started = Date.now();
+  await page.clock.install({ time: started });
+  return started;
+}
+
+export async function pauseContributionsClock(page: Page, started: number) {
+  await page.clock.pauseAt(started + 1_000);
+}
+
+export async function expectHangGapClosed(page: Page, hangingTop: number) {
+  await expect
+    .poll(async () => hangingTop - (await writingTop(page)))
+    .toBeGreaterThan(200);
+  await expectGraphAbsent(page);
 }
 
 export async function malformedContributions(page: Page) {
