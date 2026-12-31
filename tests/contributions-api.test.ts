@@ -4,7 +4,7 @@ import {
   CONTRIBUTIONS_CACHE_KEY,
   type ContributionsCache,
   handleContributions,
-} from "./contributions";
+} from "../api/contributions";
 
 const CLIENT_ID = "Iv1.testclientid0001";
 const INSTALL_TOKEN = "ghs_test_installation_token_do_not_leak";

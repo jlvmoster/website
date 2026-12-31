@@ -1,5 +1,18 @@
 import { expect, test } from "bun:test";
+import { readdir } from "node:fs/promises";
+import { join } from "node:path";
 import { SLUG_PATTERN } from "../src/lib/siteMeta";
+
+async function filesUnder(dir: string): Promise<string[]> {
+  const entries = await readdir(dir, { withFileTypes: true });
+  const files: string[] = [];
+  for (const entry of entries) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) files.push(...(await filesUnder(path)));
+    else files.push(path);
+  }
+  return files;
+}
 
 test("vercel.json rewrites only the registered client routes to the SPA shell", async () => {
   const config = await Bun.file("vercel.json").json();
@@ -30,4 +43,12 @@ test("vercel.json rewrites only the registered client routes to the SPA shell", 
     },
   ]);
   expect(SLUG_PATTERN.source).toBe("^[a-z0-9]+(?:-[a-z0-9]+)*$");
+});
+
+test("api/ contains no test or spec files", async () => {
+  const leaked = (await filesUnder("api")).filter((file) => {
+    const name = file.split("/").pop() ?? "";
+    return name.includes(".test.") || name.includes(".spec.");
+  });
+  expect(leaked).toEqual([]);
 });
