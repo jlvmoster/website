@@ -470,6 +470,35 @@ test("malformed GraphQL payload returns 503", async () => {
   });
 });
 
+test("GitHub calendar with an impossible date returns 503", async () => {
+  await expectFailure("bad_payload", async (input) => {
+    if (String(input).endsWith("/installation")) {
+      return Response.json({ id: INSTALLATION_ID });
+    }
+    if (String(input).includes("/access_tokens")) {
+      return Response.json({ token: INSTALL_TOKEN }, { status: 201 });
+    }
+    return Response.json({
+      data: {
+        user: {
+          contributionsCollection: {
+            contributionCalendar: {
+              totalContributions: 1,
+              weeks: [
+                {
+                  contributionDays: [
+                    githubDay("2026-02-30", 1, "FIRST_QUARTILE"),
+                  ],
+                },
+              ],
+            },
+          },
+        },
+      },
+    });
+  });
+});
+
 test("redirects are refused", async () => {
   await expectFailure("upstream_error", async () => {
     return new Response(null, {

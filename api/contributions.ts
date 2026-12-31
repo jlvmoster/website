@@ -318,7 +318,9 @@ function parseCalendar(payload: unknown): ContributionsPayload | null {
     if (!isRecord(week) || !Array.isArray(week.contributionDays)) return null;
     for (const day of week.contributionDays) {
       if (!isRecord(day)) return null;
-      if (typeof day.date !== "string" || !DATE.test(day.date)) return null;
+      if (typeof day.date !== "string" || !isCalendarDate(day.date)) {
+        return null;
+      }
       if (
         typeof day.contributionCount !== "number" ||
         !Number.isInteger(day.contributionCount) ||
