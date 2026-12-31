@@ -1,5 +1,10 @@
+import { createServer, type Server } from "node:http";
 import { expect, type Page } from "@playwright/test";
 import { contributionsStub } from "../../scripts/contributions-stub";
+import { CONTRIBUTIONS_TIMEOUT_MS } from "../../src/components/home/GitHubActivity";
+
+export { CONTRIBUTIONS_TIMEOUT_MS };
+export const CONTRIBUTIONS_SLOW_MS = 10_000;
 
 const GRAPH =
   '[aria-label="GitHub contribution graph, scroll for earlier weeks"]';
@@ -243,6 +248,72 @@ export async function failContributions(page: Page) {
       body: JSON.stringify({ error: "Contributions unavailable" }),
     });
   });
+}
+
+export async function hangContributions(page: Page) {
+  await page.route("**/api/contributions", async () => {
+    await new Promise(() => {});
+  });
+}
+
+export async function hangContributionsBody(page: Page) {
+  const server: Server = createServer((_req, res) => {
+    res.writeHead(200, {
+      "Content-Type": "application/json",
+      "Access-Control-Allow-Origin": "*",
+    });
+    res.write("{");
+  });
+  await new Promise<void>((resolve) => {
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const address = server.address();
+  const port = typeof address === "object" && address ? address.port : 0;
+  await page.route("**/api/contributions", (route) =>
+    route.continue({ url: `http://127.0.0.1:${port}/` }),
+  );
+  return () =>
+    new Promise<void>((resolve, reject) => {
+      server.closeAllConnections();
+      server.close((error) => (error ? reject(error) : resolve()));
+    });
+}
+
+export async function installContributionsClock(page: Page) {
+  await page.clock.install({ time: Date.now() });
+}
+
+export function contributionsRequestAt(page: Page) {
+  return page
+    .waitForRequest((request) => request.url().includes("/api/contributions"))
+    .then(() => page.evaluate(() => Date.now()));
+}
+
+export async function pauseContributionsClock(page: Page) {
+  // The installed clock follows real time until pauseAt. Aim a little ahead of
+  // the page clock so a slow Home load cannot make pauseAt target the past.
+  const pauseAt = await page.evaluate(() => Date.now() + 250);
+  await page.clock.pauseAt(pauseAt);
+}
+
+export async function advanceSlowContributionsClock(
+  page: Page,
+  requestAt: number,
+) {
+  const now = await page.evaluate(() => Date.now());
+  const target = requestAt + CONTRIBUTIONS_SLOW_MS;
+  expect(now).toBeLessThan(requestAt + CONTRIBUTIONS_TIMEOUT_MS);
+  if (now < target) await page.clock.fastForward(target - now);
+  const elapsed = (await page.evaluate(() => Date.now())) - requestAt;
+  expect(elapsed).toBeGreaterThan(9_000);
+  expect(elapsed).toBeLessThan(CONTRIBUTIONS_TIMEOUT_MS);
+}
+
+export async function expectHangGapClosed(page: Page, hangingTop: number) {
+  await expect
+    .poll(async () => hangingTop - (await writingTop(page)))
+    .toBeGreaterThan(200);
+  await expectGraphAbsent(page);
 }
 
 export async function malformedContributions(page: Page) {

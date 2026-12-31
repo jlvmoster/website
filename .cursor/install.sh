@@ -52,7 +52,7 @@ else
 fi
 
 cd "$ROOT"
-bun install
+bun install --frozen-lockfile
 bun run setup:browsers
 bash "$ROOT/.cursor/install-ui-skills.sh"
 log "bun $(bun --version) ready"
