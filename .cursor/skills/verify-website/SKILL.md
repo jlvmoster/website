@@ -38,7 +38,7 @@ bun .cursor/skills/verify-website/scripts/verify.ts drive all
 bun .cursor/skills/verify-website/scripts/verify.ts drive about-contact
 ```
 
-Features: `navigation`, `theme`, `mobile-menu`, `about-contact`, `articles-projects`, `not-found`. Read `features/README.md` first, then the feature file for the behavior you changed. Each feature runs in a fresh browser context with a 1280x800 viewport (`mobile-menu` uses 390x844). Exit code is 1 if any check fails.
+Features: `navigation`, `theme`, `mobile-menu`, `about-contact`, `articles-projects`, `not-found`, `github-activity`. Read `features/README.md` first, then the feature file for the behavior you changed. Each feature runs in a fresh browser context with a 1280x800 viewport (`mobile-menu` uses 390x844; `github-activity` switches to 390x844 for the phone scroll check). Exit code is 1 if any check fails.
 
 Stable handles used by the recipes:
 
@@ -49,6 +49,7 @@ Stable handles used by the recipes:
 - About contact links `GitHub`, `Instagram`, and `LinkedIn` with their external profile URLs.
 - Article back link `Go back to articles`; project back link `Back to projects`; article-not-found link `Back to all articles`. Neighbor nav headings `More writing` and `More projects`.
 - Home link `Download CV` to `/cv.pdf`.
+- Home heading `GitHub activity`, yearly total `contributions in the last year`, profile link `@jlvmoster`, and region `GitHub contribution graph, scroll for earlier weeks`. A failed `/api/contributions` request hides that section.
 
 Routes: `/`, `/about`, `/articles`, `/articles/:slug` (`building-a-trustworthy-llm-wiki`, `how-i-built-moster-dev`, `hello-world`), `/projects`, `/projects/:slug` (`moster-dev`, `llm-wiki-harness`), `/uses`.
 
