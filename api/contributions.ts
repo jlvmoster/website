@@ -231,11 +231,26 @@ async function readJson(response: Response): Promise<unknown> {
   }
 }
 
+function isCalendarDate(iso: string): boolean {
+  if (!DATE.test(iso)) return false;
+  const year = Number(iso.slice(0, 4));
+  const month = Number(iso.slice(5, 7));
+  const day = Number(iso.slice(8, 10));
+  const utc = new Date(Date.UTC(year, month - 1, day));
+  return (
+    utc.getUTCFullYear() === year &&
+    utc.getUTCMonth() === month - 1 &&
+    utc.getUTCDate() === day
+  );
+}
+
 function parseDay(value: unknown): Day | null {
   if (!isRecord(value) || !onlyKeys(value, ["date", "count", "level"])) {
     return null;
   }
-  if (typeof value.date !== "string" || !DATE.test(value.date)) return null;
+  if (typeof value.date !== "string" || !isCalendarDate(value.date)) {
+    return null;
+  }
   if (
     typeof value.count !== "number" ||
     !Number.isInteger(value.count) ||

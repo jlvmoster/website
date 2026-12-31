@@ -1000,3 +1000,24 @@ test("malformed stored data is never served", async () => {
   expect(seen).toHaveLength(3);
   assertCacheClean(cache);
 });
+
+test("stored payload with an impossible calendar date is never served", async () => {
+  const cache = memoryCache();
+  cache.seed({
+    total: 1,
+    days: [{ date: "2026-02-30", count: 1, level: 1 }],
+  });
+  const seen: string[] = [];
+  const response = await handleContributions(request(), {
+    clientId: CLIENT_ID,
+    privateKey: PEM,
+    cache,
+    fetchImpl: happyFetch(Date.now(), seen),
+  });
+  const result = await read(response);
+  expect(result.status).toBe(200);
+  expect(JSON.parse(result.body).total).toBe(4);
+  expect(result.body).not.toContain("2026-02-30");
+  expect(seen).toHaveLength(3);
+  assertCacheClean(cache);
+});
