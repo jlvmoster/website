@@ -10,8 +10,14 @@ import {
 import { join } from "node:path";
 // verify-website helper. Run from the repo root.
 //   bun .cursor/skills/verify-website/scripts/verify.ts <launch|doctor|drive|cleanup> [feature|all]
-// Features: navigation, theme, mobile-menu, about-contact, articles-projects, not-found
+// Features: navigation, theme, mobile-menu, about-contact, articles-projects, not-found, github-activity
 import { type Browser, chromium, type Page } from "playwright";
+import {
+  failContributions,
+  graphScroll,
+  PORTRAIT,
+  stubContributions,
+} from "../../../../tests/e2e/github-activity";
 
 const ROOT = process.cwd();
 // Kept under gitignored test-results/ so a live run never trips `biome check`.
@@ -612,6 +618,100 @@ const features: Record<string, (c: Ctx) => Promise<void>> = {
       new URL(p.url()).pathname === "/articles",
       "'Back to all articles' leaves the article-not-found page for /articles",
     );
+  },
+  async "github-activity"(c) {
+    const p = c.page;
+    const heading = p.getByRole("heading", { name: "GitHub activity" });
+    const failed = p.waitForResponse((r) =>
+      r.url().includes("/api/contributions"),
+    );
+    await failContributions(p);
+    await p.goto(`${BASE}/`);
+    await failed;
+    await p
+      .getByRole("heading", { name: "Writing" })
+      .waitFor({ timeout: 5000 })
+      .catch(() => {});
+    check(
+      c,
+      (await heading.count()) === 0,
+      "a failed /api/contributions request hides GitHub activity",
+    );
+    check(
+      c,
+      await p
+        .getByText("It's my pleasure to invite you into my portfolio.")
+        .isVisible(),
+      "Home hero stays visible after a failed contributions request",
+    );
+    check(
+      c,
+      (await p.getByRole("heading", { name: "Writing" }).count()) === 1 &&
+        (await p.getByRole("heading", { name: "Work" }).count()) === 1,
+      "Writing and Work stay visible after a failed contributions request",
+    );
+    await shot(c, "01-failed-hidden");
+
+    await p.unroute("**/api/contributions");
+    await stubContributions(p);
+    await p.reload();
+    await heading.waitFor({ timeout: 5000 }).catch(() => {});
+    check(c, await heading.isVisible(), "stubbed data shows GitHub activity");
+    check(
+      c,
+      await p
+        .locator("p.text-sm.font-semibold", {
+          hasText: "contributions in the last year",
+        })
+        .isVisible(),
+      "stubbed data shows the yearly contribution total",
+    );
+    check(
+      c,
+      await p.getByRole("link", { name: "@jlvmoster" }).isVisible(),
+      "stubbed data shows the @jlvmoster profile link",
+    );
+    check(
+      c,
+      (await p
+        .getByRole("region", {
+          name: "GitHub contribution graph, scroll for earlier weeks",
+        })
+        .count()) === 1,
+      "stubbed data shows the contribution graph",
+    );
+    await shot(c, "02-stubbed-graph");
+
+    await p.setViewportSize(PORTRAIT);
+    await p.reload();
+    await heading.waitFor({ timeout: 5000 }).catch(() => {});
+    await p
+      .getByRole("region", {
+        name: "GitHub contribution graph, scroll for earlier weeks",
+      })
+      .waitFor({ timeout: 5000 })
+      .catch(() => {});
+    let newest = false;
+    let scrollNote = "graph markup missing";
+    for (let i = 0; i < 25; i++) {
+      try {
+        const pos = await graphScroll(p);
+        scrollNote = `scrollLeft=${pos.scrollLeft} max=${pos.max}`;
+        if (pos.max > 0 && pos.max - pos.scrollLeft <= 1) {
+          newest = true;
+          break;
+        }
+      } catch (e) {
+        scrollNote = String(e).split("\n")[0] ?? "graph markup missing";
+      }
+      await Bun.sleep(100);
+    }
+    check(
+      c,
+      newest,
+      `at phone width the wall scrolls to the newest weeks (${scrollNote})`,
+    );
+    await shot(c, "03-phone-newest-weeks");
   },
 };
 

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { parseContributions } from "../../src/lib/contributions";
 import { metaForPathname } from "../../src/lib/siteMeta";
 import { expectLowercaseCanonicalRedirects } from "./canonical-redirects";
 import {
@@ -621,6 +622,24 @@ test("mixed-case canonical routes 308 to the lowercase slashless URL", async ({
   request,
 }) => {
   await expectLowercaseCanonicalRedirects(request);
+});
+
+const SECRET_LOOKING =
+  /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----|\bgh[a-z0-9]*_[A-Za-z0-9_]+|eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+|CONTRIBUTIONS_APP_CLIENT_ID|CONTRIBUTIONS_APP_PRIVATE_KEY|GITHUB_CONTRIBUTIONS_TOKEN/;
+
+test("built /api/contributions answers without stubbing and leaks no secrets", async ({
+  request,
+}) => {
+  const response = await request.get("/api/contributions");
+  const status = response.status();
+  expect([200, 503]).toContain(status);
+  const body = await response.text();
+  expect(body).not.toMatch(SECRET_LOOKING);
+  if (status === 200) {
+    const payload = parseContributions(JSON.parse(body));
+    expect(payload).not.toBeNull();
+    expect(payload?.days.length).toBeGreaterThan(0);
+  }
 });
 
 test("built home shows the GitHub contribution graph from stubbed data", async ({
