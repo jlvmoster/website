@@ -1,3 +1,22 @@
+# Updates — Home GitHub activity (2026-12-31)
+
+The home page now shows the last year of GitHub activity, and the graph stays usable on a phone.
+
+## New
+
+- **GitHub activity on Home.** The home page shows the last year of GitHub contributions under the introduction: a yearly total, a day-by-day graph, and a link to the GitHub profile. If that data cannot be loaded, the rest of the home page stays as it was.
+
+## Improvements
+
+- **Phone layout for the graph.** On a narrow screen, weekday labels stay in place and earlier weeks scroll inside the card. Month names stay fully visible or stay hidden instead of being cut off. The page around the graph does not shift when the data arrives.
+- **Rotation keeps your place.** Turning a phone sideways and back keeps the graph on the newest weeks, or on the earlier weeks you had scrolled to.
+
+## Fixes
+
+- **A stuck request no longer leaves a gap.** If the contribution data never arrives, the home page hides that section after a short wait so Writing stays in its usual place.
+
+---
+
 # Updates — Article dates (2026-12-28)
 
 On the Articles page, dates stay on one line and keep a clear gap from the titles.
