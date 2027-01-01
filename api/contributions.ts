@@ -41,12 +41,12 @@ const REFRESH_TTL_S = 30;
 const DATA_TTL_S = 3600;
 const PAUSE_TTL_S = 300;
 const PAUSE_CAP_S = 86400;
-// CDN: fresh for 1 hour, then stale for up to 23 more hours while it
-// revalidates, so a response can be about a day old. The runtime cache holds
-// the same payload for 1 hour, so a CDN miss usually skips GitHub. A failed
-// refresh pauses GitHub for at least 5 minutes.
+// CDN: fresh for 60s, then may serve stale for up to 60s more while it
+// revalidates. The runtime cache holds the payload for 1 hour, so a CDN miss
+// usually skips GitHub and worst-case staleness is about 1 hour plus 1 minute.
+// A failed refresh pauses GitHub for at least 5 minutes.
 const SUCCESS_CACHE =
-  "public, max-age=0, s-maxage=3600, stale-while-revalidate=82800";
+  "public, max-age=0, s-maxage=60, stale-while-revalidate=60";
 const GENERIC_ERROR = { error: "Contributions unavailable" };
 const REFRESH_MARKER = { refresh: true };
 const PAUSE_MARKER = { pause: true };
