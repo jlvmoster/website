@@ -10,7 +10,7 @@ const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:4173";
 
 export default defineConfig({
   testDir: "tests/e2e",
-  testMatch: "**/built.e2e.ts",
+  testMatch: ["**/built.e2e.ts", "**/axe.e2e.ts"],
   fullyParallel: true,
   use: {
     baseURL,

@@ -1,14 +1,16 @@
 import { expect, type Page, test } from "@playwright/test";
 import { careerExperiencePhrase } from "../../src/lib/careerYears";
 import {
+  activityCardHeight,
   advanceSlowContributionsClock,
   CONTRIBUTIONS_TIMEOUT_MS,
   contributionsEndingOn,
   contributionsRequestAt,
   delayContributions,
-  expectGraphAbsent,
+  expectGraphError,
+  expectGraphLoading,
   expectGraphVisible,
-  expectHangGapClosed,
+  expectHangShowsError,
   expectMonthLabelsIntact,
   expectNewestWeeks,
   failContributions,
@@ -25,9 +27,11 @@ import {
   openGraphAt,
   PORTRAIT,
   pauseContributionsClock,
+  retryContributionsAfterFailure,
   rotateGraph,
   scrollGraphToward,
   scrollGraphWithKeys,
+  skeletonAnimationName,
   stubContributions,
   stubContributionsPayload,
   weekdayAlignment,
@@ -1260,14 +1264,16 @@ test("home shows the GitHub contribution graph from stubbed data", async ({
   await expect(page.getByText("Fri")).toBeVisible();
 });
 
-test("home hides the GitHub graph when the request fails", async ({ page }) => {
+test("home shows a retry message when the GitHub request fails", async ({
+  page,
+}) => {
   const errors: string[] = [];
   page.on("console", (msg) => {
     if (msg.type() === "error") errors.push(msg.text());
   });
   await failContributions(page);
   await page.goto("/");
-  await expectGraphAbsent(page);
+  await expectGraphError(page);
   expect(
     errors
       .filter(
@@ -1279,15 +1285,17 @@ test("home hides the GitHub graph when the request fails", async ({ page }) => {
   ).toBe("");
 });
 
-test("home hides the GitHub graph when the payload is malformed", async ({
+test("home shows a retry message when the GitHub payload is malformed", async ({
   page,
 }) => {
   await malformedContributions(page);
   await page.goto("/");
-  await expectGraphAbsent(page);
+  await expectGraphError(page);
 });
 
-test("home hides the GitHub graph when the request hangs", async ({ page }) => {
+test("home shows a retry message when the GitHub request hangs", async ({
+  page,
+}) => {
   await installContributionsClock(page);
   await hangContributions(page);
   await page.goto("/");
@@ -1295,10 +1303,10 @@ test("home hides the GitHub graph when the request hangs", async ({ page }) => {
   await pauseContributionsClock(page);
   const hangingTop = await writingTop(page);
   await page.clock.fastForward(CONTRIBUTIONS_TIMEOUT_MS);
-  await expectHangGapClosed(page, hangingTop);
+  await expectHangShowsError(page, hangingTop);
 });
 
-test("home hides the GitHub graph when the response body hangs", async ({
+test("home shows a retry message when the GitHub response body hangs", async ({
   page,
 }) => {
   await installContributionsClock(page);
@@ -1309,10 +1317,81 @@ test("home hides the GitHub graph when the response body hangs", async ({
     await pauseContributionsClock(page);
     const hangingTop = await writingTop(page);
     await page.clock.fastForward(CONTRIBUTIONS_TIMEOUT_MS);
-    await expectHangGapClosed(page, hangingTop);
+    await expectHangShowsError(page, hangingTop);
   } finally {
     await stop();
   }
+});
+
+test("home GitHub skeleton matches the loaded wall and stays busy", async ({
+  page,
+}) => {
+  const release = await delayContributions(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expectGraphLoading(page);
+  const loadingHeight = await activityCardHeight(page);
+  release();
+  await expectGraphVisible(page);
+  const loadedHeight = await activityCardHeight(page);
+  expect(Math.abs(loadedHeight - loadingHeight)).toBeLessThanOrEqual(1);
+});
+
+test("home GitHub retry loads the wall and starts on the newest weeks", async ({
+  page,
+}) => {
+  const allowRetrySuccess = await retryContributionsAfterFailure(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expectGraphError(page);
+  const errorHeight = await activityCardHeight(page);
+  allowRetrySuccess();
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expectGraphLoading(page);
+  await expectGraphVisible(page);
+  await expectNewestWeeks(page);
+  const loadedHeight = await activityCardHeight(page);
+  expect(Math.abs(loadedHeight - errorHeight)).toBeLessThanOrEqual(1);
+});
+
+test("home GitHub Try again shows a focus ring and retries on Enter", async ({
+  page,
+}) => {
+  const allowRetrySuccess = await retryContributionsAfterFailure(page);
+  await page.goto("/");
+  await expectGraphError(page);
+  const button = page.getByRole("button", { name: "Try again" });
+  for (let i = 0; i < 20; i += 1) {
+    await page.keyboard.press("Tab");
+    if (await button.evaluate((el) => el === document.activeElement)) break;
+  }
+  await expect(button).toBeFocused();
+  const focus = await button.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return {
+      focusVisible: el.matches(":focus-visible"),
+      outlineStyle: style.outlineStyle,
+      outlineWidth: style.outlineWidth,
+    };
+  });
+  expect(focus.focusVisible).toBe(true);
+  expect(focus.outlineStyle).toBe("solid");
+  expect(focus.outlineWidth).toBe("2px");
+  allowRetrySuccess();
+  await page.keyboard.press("Enter");
+  await expectGraphLoading(page);
+  await expectGraphVisible(page);
+});
+
+test("home GitHub skeleton does not animate when motion is reduced", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const release = await delayContributions(page);
+  await page.goto("/");
+  await expectGraphLoading(page);
+  expect(await skeletonAnimationName(page)).toBe("none");
+  release();
 });
 
 test("home shows the GitHub graph when a slow request finishes in time", async ({

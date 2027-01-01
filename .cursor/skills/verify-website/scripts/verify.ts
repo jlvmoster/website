@@ -13,9 +13,11 @@ import { join } from "node:path";
 // Features: navigation, theme, mobile-menu, about-contact, articles-projects, not-found, github-activity
 import { type Browser, chromium, type Page } from "playwright";
 import {
+  delayContributions,
   failContributions,
   graphScroll,
   PORTRAIT,
+  retryContributionsAfterFailure,
   stubContributions,
 } from "../../../../tests/e2e/github-activity";
 
@@ -622,20 +624,64 @@ const features: Record<string, (c: Ctx) => Promise<void>> = {
   async "github-activity"(c) {
     const p = c.page;
     const heading = p.getByRole("heading", { name: "GitHub activity" });
+    const section = p.locator(
+      'section[aria-labelledby="github-activity-heading"]',
+    );
+
+    const release = await delayContributions(p);
+    await p.goto(`${BASE}/`);
+    await heading.waitFor({ timeout: 5000 }).catch(() => {});
+    check(
+      c,
+      await heading.isVisible(),
+      "loading keeps the GitHub activity heading",
+    );
+    check(
+      c,
+      (await section.getAttribute("aria-busy")) === "true",
+      "loading sets aria-busy on the GitHub activity section",
+    );
+    check(
+      c,
+      (await section.locator("[aria-hidden='true']").count()) > 0,
+      "loading skeleton is aria-hidden",
+    );
+    await shot(c, "01-loading-skeleton");
+    release();
+    await p
+      .getByRole("region", {
+        name: "GitHub contribution graph, scroll for earlier weeks",
+      })
+      .waitFor({ timeout: 5000 })
+      .catch(() => {});
+
+    await p.unroute("**/api/contributions");
     const failed = p.waitForResponse((r) =>
       r.url().includes("/api/contributions"),
     );
     await failContributions(p);
-    await p.goto(`${BASE}/`);
+    await p.reload();
     await failed;
     await p
-      .getByRole("heading", { name: "Writing" })
+      .getByRole("button", { name: "Try again" })
       .waitFor({ timeout: 5000 })
       .catch(() => {});
     check(
       c,
-      (await heading.count()) === 0,
-      "a failed /api/contributions request hides GitHub activity",
+      await heading.isVisible(),
+      "a failed /api/contributions request keeps GitHub activity",
+    );
+    check(
+      c,
+      ((await p.getByRole("status").textContent()) ?? "").includes(
+        "Couldn't load GitHub activity.",
+      ),
+      "a failed request shows Couldn't load GitHub activity.",
+    );
+    check(
+      c,
+      await p.getByRole("button", { name: "Try again" }).isVisible(),
+      "a failed request shows the Try again button",
     );
     check(
       c,
@@ -650,7 +696,7 @@ const features: Record<string, (c: Ctx) => Promise<void>> = {
         (await p.getByRole("heading", { name: "Work" }).count()) === 1,
       "Writing and Work stay visible after a failed contributions request",
     );
-    await shot(c, "01-failed-hidden");
+    await shot(c, "02-failed-retry");
 
     await p.unroute("**/api/contributions");
     await stubContributions(p);
@@ -680,7 +726,7 @@ const features: Record<string, (c: Ctx) => Promise<void>> = {
         .count()) === 1,
       "stubbed data shows the contribution graph",
     );
-    await shot(c, "02-stubbed-graph");
+    await shot(c, "03-stubbed-graph");
 
     await p.setViewportSize(PORTRAIT);
     await p.reload();
@@ -711,7 +757,44 @@ const features: Record<string, (c: Ctx) => Promise<void>> = {
       newest,
       `at phone width the wall scrolls to the newest weeks (${scrollNote})`,
     );
-    await shot(c, "03-phone-newest-weeks");
+    await shot(c, "04-phone-newest-weeks");
+
+    await p.unroute("**/api/contributions");
+    const allowRetrySuccess = await retryContributionsAfterFailure(p);
+    await p.reload();
+    await p
+      .getByRole("button", { name: "Try again" })
+      .waitFor({ timeout: 5000 })
+      .catch(() => {});
+    allowRetrySuccess();
+    await p.getByRole("button", { name: "Try again" }).click();
+    await p
+      .getByRole("region", {
+        name: "GitHub contribution graph, scroll for earlier weeks",
+      })
+      .waitFor({ timeout: 5000 })
+      .catch(() => {});
+    let retryNewest = false;
+    let retryNote = "graph markup missing";
+    for (let i = 0; i < 25; i++) {
+      try {
+        const pos = await graphScroll(p);
+        retryNote = `scrollLeft=${pos.scrollLeft} max=${pos.max}`;
+        if (pos.max > 0 && pos.max - pos.scrollLeft <= 1) {
+          retryNewest = true;
+          break;
+        }
+      } catch (e) {
+        retryNote = String(e).split("\n")[0] ?? "graph markup missing";
+      }
+      await Bun.sleep(100);
+    }
+    check(
+      c,
+      retryNewest,
+      `after retry at phone width the wall scrolls to the newest weeks (${retryNote})`,
+    );
+    await shot(c, "05-retry-newest-weeks");
   },
 };
 

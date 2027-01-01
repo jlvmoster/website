@@ -30,11 +30,17 @@ const WEEKDAYS = [
   { id: "sat", label: "" },
 ] as const;
 
-type Status = "loading" | "ready" | "hidden";
+type Status = "loading" | "ready" | "error";
 
 // `/api/contributions` allows 8s of work plus 1s for a cache write. 15s leaves
-// room for cold start and the browser round trip, then hides a hung request.
+// room for cold start and the browser round trip, then shows the retry message.
 export const CONTRIBUTIONS_TIMEOUT_MS = 15_000;
+
+const CARD_CLASS =
+  "mt-3 max-w-full overflow-hidden rounded-2xl border border-zinc-100 bg-zinc-50/40 p-3 sm:p-4 dark:border-zinc-700/40 dark:bg-zinc-800/20";
+
+const SKELETON_TONE = "bg-zinc-200 motion-safe:animate-pulse dark:bg-zinc-700";
+const SKELETON_WEEKS = Array.from({ length: 53 }, (_, week) => `week-${week}`);
 
 function scrollToLatest(node: HTMLElement) {
   node.scrollLeft = node.scrollWidth;
@@ -205,7 +211,7 @@ export function ContributionGraph({ data }: { data: Contributions }) {
   return (
     <section aria-labelledby="github-activity-heading">
       <ActivityHeading />
-      <div className="mt-3 max-w-full overflow-hidden rounded-2xl border border-zinc-100 bg-zinc-50/40 p-3 sm:p-4 dark:border-zinc-700/40 dark:bg-zinc-800/20">
+      <div className={CARD_CLASS}>
         <p className="text-sm font-semibold text-zinc-800 dark:text-zinc-100">
           {data.total.toLocaleString("en-US")} contributions in the last year
         </p>
@@ -290,37 +296,103 @@ export function ContributionGraph({ data }: { data: Contributions }) {
   );
 }
 
-function GraphPlaceholder() {
+function GraphBodyPlaceholder() {
   return (
-    <div className="invisible" aria-hidden="true">
-      <ActivityHeading />
-      <div className="mt-3 max-w-full overflow-hidden rounded-2xl border border-zinc-100 bg-zinc-50/40 p-3 sm:p-4 dark:border-zinc-700/40 dark:bg-zinc-800/20">
-        <p className="text-sm font-semibold text-zinc-800 dark:text-zinc-100">
-          1,690 contributions in the last year
-        </p>
-        <div className="mt-3 flex min-w-0 max-w-full gap-2 overflow-visible">
-          <WeekdayLabels />
-          <div className="w-0 min-w-0 flex-1 overflow-x-auto px-1 pb-1">
-            <div className="mb-1 h-4" />
-            <div className="flex flex-col gap-[3px]">
-              {WEEKDAYS.map((day) => (
-                <span
-                  key={day.id}
-                  className="block h-[10px] w-[10px] sm:h-[11px] sm:w-[11px]"
-                />
-              ))}
-            </div>
+    <>
+      <p className="text-sm font-semibold text-zinc-800 dark:text-zinc-100">
+        1,690 contributions in the last year
+      </p>
+      <div className="mt-3 flex min-w-0 max-w-full gap-2 overflow-visible">
+        <WeekdayLabels />
+        <div className="w-0 min-w-0 flex-1 overflow-x-auto px-1 pb-1">
+          <div className="mb-1 h-4" />
+          <div className="flex flex-col gap-[3px]">
+            {WEEKDAYS.map((day) => (
+              <span
+                key={day.id}
+                className="block h-[10px] w-[10px] sm:h-[11px] sm:w-[11px]"
+              />
+            ))}
           </div>
         </div>
-        <GraphFooter range="Dec 28, 2025 – Dec 30, 2026" />
       </div>
-    </div>
+      <GraphFooter range="Dec 28, 2025 – Dec 30, 2026" />
+    </>
+  );
+}
+
+function GraphPlaceholder() {
+  return (
+    <section aria-labelledby="github-activity-heading" aria-busy="true">
+      <ActivityHeading />
+      <div className={`relative ${CARD_CLASS}`} aria-hidden="true">
+        <div className="invisible">
+          <GraphBodyPlaceholder />
+        </div>
+        <div className="absolute inset-0 p-3 sm:p-4">
+          <p className="text-sm font-semibold">
+            <span
+              className={`inline-block h-[1.25rem] w-56 max-w-full rounded ${SKELETON_TONE}`}
+            />
+          </p>
+          <div className="mt-3 flex min-w-0 max-w-full gap-2 overflow-visible">
+            <WeekdayLabels />
+            <div className="w-0 min-w-0 flex-1 overflow-hidden px-1 pb-1">
+              <div className="mb-1 h-4" />
+              <div className="flex gap-[3px]">
+                {SKELETON_WEEKS.map((week) => (
+                  <div key={week} className="flex flex-col gap-[3px]">
+                    {WEEKDAYS.map((day) => (
+                      <span
+                        key={day.id}
+                        className={`block h-[10px] w-[10px] rounded-[2px] sm:h-[11px] sm:w-[11px] ${SKELETON_TONE}`}
+                      />
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+          <div className="mt-2">
+            <span
+              className={`inline-block h-2.5 w-40 max-w-full rounded ${SKELETON_TONE}`}
+            />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function GraphError({ onRetry }: { onRetry: () => void }) {
+  return (
+    <section aria-labelledby="github-activity-heading">
+      <ActivityHeading />
+      <div className={`relative ${CARD_CLASS}`}>
+        <div className="invisible" aria-hidden="true">
+          <GraphBodyPlaceholder />
+        </div>
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-4 text-center">
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Couldn't load GitHub activity.
+          </p>
+          <button
+            type="button"
+            onClick={onRetry}
+            className="inline-flex cursor-pointer items-center justify-center rounded-md bg-zinc-50 px-3 py-2 text-sm font-medium text-zinc-900 transition-[color,background-color] duration-200 ease-out hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent dark:bg-zinc-800/50 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-50"
+          >
+            Try again
+          </button>
+        </div>
+      </div>
+    </section>
   );
 }
 
 export function GitHubActivity() {
   const [status, setStatus] = useState<Status>("loading");
   const [data, setData] = useState<Contributions | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -329,6 +401,8 @@ export function GitHubActivity() {
       () => controller.abort(),
       CONTRIBUTIONS_TIMEOUT_MS,
     );
+    // `attempt` retriggers this effect after Try again.
+    void attempt;
     fetch("/api/contributions", { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) return null;
@@ -337,14 +411,14 @@ export function GitHubActivity() {
       .then((parsed) => {
         if (cancelled) return;
         if (!parsed) {
-          setStatus("hidden");
+          setStatus("error");
           return;
         }
         setData(parsed);
         setStatus("ready");
       })
       .catch(() => {
-        if (!cancelled) setStatus("hidden");
+        if (!cancelled) setStatus("error");
       })
       .finally(() => {
         clearTimeout(timer);
@@ -354,17 +428,26 @@ export function GitHubActivity() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, []);
-
-  if (status === "hidden") return null;
+  }, [attempt]);
 
   return (
     <Container className="mt-12 max-w-full overflow-x-hidden md:mt-16">
       {status === "ready" && data ? (
         <ContributionGraph data={data} />
+      ) : status === "error" ? (
+        <GraphError
+          onRetry={() => {
+            setData(null);
+            setStatus("loading");
+            setAttempt((value) => value + 1);
+          }}
+        />
       ) : (
         <GraphPlaceholder />
       )}
+      <p className="sr-only" role="status" aria-live="polite">
+        {status === "error" ? "Couldn't load GitHub activity." : ""}
+      </p>
     </Container>
   );
 }
