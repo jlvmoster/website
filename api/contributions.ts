@@ -1,6 +1,6 @@
 import { createPrivateKey, createSign } from "node:crypto";
 import { getCache } from "@vercel/functions";
-import { parseCalendarDate } from "../src/lib/contributions";
+import { parseCalendarDate } from "../src/lib/contributions.js";
 
 const GITHUB_API = "https://api.github.com";
 const INSTALLATION_URL = `${GITHUB_API}/users/jlvmoster/installation`;
