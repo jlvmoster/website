@@ -304,6 +304,26 @@ test("escaped PEM newlines are accepted", async () => {
   assertNoSecrets(logs.join("\n"));
 });
 
+test("PEM padded with leading and trailing whitespace is accepted", async () => {
+  captureLogs();
+  const nowMs = Date.now();
+  const seen: string[] = [];
+  const response = await handleContributions(request(), {
+    clientId: CLIENT_ID,
+    privateKey: `\n  ${PEM}  \n`,
+    now: () => nowMs,
+    cache: memoryCache(() => nowMs),
+    fetchImpl: happyFetch(nowMs, seen),
+    log: (reason) => logs.push(reason),
+  });
+  const result = await read(response);
+  expect(result.status).toBe(200);
+  expect(logs).not.toContain("key_invalid");
+  expect(seen).toHaveLength(3);
+  assertNoSecrets(result.body);
+  assertNoSecrets(logs.join("\n"));
+});
+
 async function expectFailure(
   reason: string,
   fetchImpl: (

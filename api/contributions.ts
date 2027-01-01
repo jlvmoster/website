@@ -565,7 +565,7 @@ export async function handleContributions(
     const parsed = await loadCalendar(
       fetchImpl,
       clientId.trim(),
-      privateKey,
+      privateKey.trim(),
       now(),
       deadline,
     );
