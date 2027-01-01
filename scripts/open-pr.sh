@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Open a pull request as the moster-dev GitHub App.
 # Usage: scripts/open-pr.sh <head> <base> <title> [body]
-# <body> must start with `Linear: JALO-<n>` (or `Linear: JALO-none (nightly audit)`).
+# The Linear key (JALO-<n>, or JALO-none for a nightly audit) may be in the title or the body.
 set -euo pipefail
 set +x
 
 usage() {
-  echo "usage: $0 <head> <base> <title> [body]  # body must start with Linear: JALO-<n>" >&2
+  echo "usage: $0 <head> <base> <title> [body]  # Linear key may be in the title or the body" >&2
   exit 2
 }
 
@@ -58,7 +58,7 @@ fi
 key=$(mktemp)
 chmod 600 "$key"
 trap 'rm -f "$key"' EXIT
-printf %s "$MOSTER_DEV_PRIVATE_KEY_B64" | openssl base64 -d -A > "$key"
+printf '%s' "$MOSTER_DEV_PRIVATE_KEY_B64" | tr -d ' \r\n\t' | openssl base64 -d -A > "$key"
 if ! openssl rsa -check -noout -in "$key" >/dev/null 2>&1; then
   echo "error: MOSTER_DEV_PRIVATE_KEY_B64 is not a valid RSA private key" >&2
   exit 1
