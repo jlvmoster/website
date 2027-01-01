@@ -102,7 +102,7 @@ export const uses: UsesCategory[] = [
       {
         title: "UI/UX skills",
         description:
-          "The set I load when polishing the site — design-system guidance, art direction, craft, and animation — without inventing a new aesthetic every time.",
+          "The set I load when polishing the site — design-system guidance, art direction, craft, animation, and accessibility checks — without inventing a new aesthetic every time.",
         links: [
           { label: "UI UX Pro Max", href: "https://uupm.cc/" },
           {
@@ -121,6 +121,16 @@ export const uses: UsesCategory[] = [
             label: "emilkowalski/skills",
             href: "https://github.com/emilkowalski/skills",
           },
+          { label: "shadcn/ui", href: "https://ui.shadcn.com/" },
+          {
+            label: "Playwright + axe",
+            href: "https://playwright.dev/docs/accessibility-testing",
+          },
+          {
+            label: "Vercel web-design-guidelines",
+            href: "https://github.com/vercel-labs/agent-skills/tree/main/skills/web-design-guidelines",
+          },
+          { label: "Expo UI skills", href: "https://docs.expo.dev/skills/" },
         ],
       },
     ],
