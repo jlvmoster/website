@@ -645,7 +645,6 @@ test("a failure pauses GitHub until the pause ends", async () => {
 });
 
 async function pauseAfter(
-  headers: HeadersInit,
   fetchTail: (input: string | URL | Request) => Promise<Response> | Response,
 ) {
   let nowMs = 1_800_000_000_000;
@@ -658,9 +657,7 @@ async function pauseAfter(
     cache,
     fetchImpl: async (input: string | URL | Request) => {
       calls += 1;
-      const tail = await fetchTail(input);
-      if (tail) return tail;
-      return new Response("limited", { status: 403, headers });
+      return await fetchTail(input);
     },
   };
   expect((await handleContributions(request(), deps)).status).toBe(503);
@@ -682,7 +679,7 @@ async function pauseAfter(
 }
 
 test("retry-after seconds, HTTP dates, and reset headers lengthen the pause", async () => {
-  const seconds = await pauseAfter({ "retry-after": "600" }, async () => {
+  const seconds = await pauseAfter(async () => {
     return new Response("limited", {
       status: 403,
       headers: { "retry-after": "600" },
@@ -694,7 +691,7 @@ test("retry-after seconds, HTTP dates, and reset headers lengthen the pause", as
   expect(seconds.calls()).toBe(1);
 
   const when = new Date(1_800_000_000_000 + 900_000).toUTCString();
-  const dated = await pauseAfter({ "retry-after": when }, async () => {
+  const dated = await pauseAfter(async () => {
     return new Response("limited", {
       status: 403,
       headers: { "retry-after": when },
@@ -703,7 +700,7 @@ test("retry-after seconds, HTTP dates, and reset headers lengthen the pause", as
   expect(dated.pause?.ttl).toBe(900);
 
   const reset = String(Math.floor(1_800_000_000_000 / 1000) + 1200);
-  const limited = await pauseAfter({}, async () => {
+  const limited = await pauseAfter(async () => {
     return new Response("limited", {
       status: 403,
       headers: {
@@ -714,7 +711,7 @@ test("retry-after seconds, HTTP dates, and reset headers lengthen the pause", as
   });
   expect(limited.pause?.ttl).toBe(1200);
 
-  const graphql = await pauseAfter({}, async (input) => {
+  const graphql = await pauseAfter(async (input) => {
     if (String(input).endsWith("/installation")) {
       return Response.json({ id: INSTALLATION_ID });
     }
@@ -737,7 +734,7 @@ test("retry-after seconds, HTTP dates, and reset headers lengthen the pause", as
 
 test("reset with remaining above zero, invalid waits, and oversized waits", async () => {
   const reset = String(Math.floor(1_800_000_000_000 / 1000) + 5000);
-  const ordinary = await pauseAfter({}, async () => {
+  const ordinary = await pauseAfter(async () => {
     return new Response("nope", {
       status: 500,
       headers: {
@@ -748,7 +745,7 @@ test("reset with remaining above zero, invalid waits, and oversized waits", asyn
   });
   expect(ordinary.pause?.ttl).toBe(300);
 
-  const invalid = await pauseAfter({}, async () => {
+  const invalid = await pauseAfter(async () => {
     return new Response("nope", {
       status: 500,
       headers: { "retry-after": "soon", "x-ratelimit-reset": "later" },
@@ -756,7 +753,7 @@ test("reset with remaining above zero, invalid waits, and oversized waits", asyn
   });
   expect(invalid.pause?.ttl).toBe(300);
 
-  const oversized = await pauseAfter({}, async () => {
+  const oversized = await pauseAfter(async () => {
     return new Response("limited", {
       status: 403,
       headers: { "retry-after": "999999" },

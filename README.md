@@ -72,7 +72,7 @@ src/
   components/             # LayoutShell, Header, Footer, Container, Card, SimpleLayout, Section, Prose,
                           # Avatar, ThemeToggle, MobileNavigation, ArticleLayout, NeighborNav (shared by the article and project pages), SocialLink, DocumentMeta, icons
   components/home/        # Resume, ArticleCard, GitHubActivity
-  content/articles/       # index.ts (loader + types) + <slug>.tsx (typed TS modules; no MDX)
+  content/articles/       # index.ts (loader + types) + <slug>.tsx (typed TSX modules; no MDX)
   content/                # adjacent.ts, projects.ts (list + case studies), uses.ts, resume.ts, nav.ts
   lib/                    # clsx.ts, formatDate.ts, useTheme.ts, siteMeta.ts,
                           # careerYears.ts, atlantaTime.ts, copyEmail.ts, slugify.ts,
@@ -84,6 +84,8 @@ scripts/
   dev.ts                  # Bun.serve dev loop with HMR + SPA fallback; stamps meta per route (unknown paths stay 200); serves /api/contributions
   build.ts                # Bun.build + public/ copy + dist/404.html + per-slug shells
   preview.ts              # Bun.serve of dist/: known routes 200, mixed-case canonical routes 308, other paths 404; serves /api/contributions
+  contributions-route.ts  # shared /api/contributions handler for bun run dev and bun run preview
+  contributions-stub.ts   # fixture calendar used when CONTRIBUTIONS_STUB=1
 middleware.ts             # Routing Middleware: mixed-case canonical routes 308 to lowercase
 tests/
   smoke.test.ts           # bun test — renders App in MemoryRouter, asserts hero copy + socials
