@@ -72,7 +72,7 @@ src/
   components/             # LayoutShell, Header, Footer, Container, Card, SimpleLayout, Section, Prose,
                           # Avatar, ThemeToggle, MobileNavigation, ArticleLayout, NeighborNav (shared by the article and project pages), SocialLink, DocumentMeta, icons
   components/home/        # Resume, ArticleCard, GitHubActivity
-  content/articles/       # index.ts (loader + types) + <slug>.tsx (typed TS modules; no MDX)
+  content/articles/       # index.ts (loader + types) + <slug>.tsx (typed TSX modules; no MDX)
   content/                # adjacent.ts, projects.ts (list + case studies), uses.ts, resume.ts, nav.ts
   lib/                    # clsx.ts, formatDate.ts, useTheme.ts, siteMeta.ts,
                           # careerYears.ts, atlantaTime.ts, copyEmail.ts, slugify.ts,
@@ -84,6 +84,8 @@ scripts/
   dev.ts                  # Bun.serve dev loop with HMR + SPA fallback; stamps meta per route (unknown paths stay 200); serves /api/contributions
   build.ts                # Bun.build + public/ copy + dist/404.html + per-slug shells
   preview.ts              # Bun.serve of dist/: known routes 200, mixed-case canonical routes 308, other paths 404; serves /api/contributions
+  contributions-route.ts  # shared /api/contributions handler for bun run dev and bun run preview
+  contributions-stub.ts   # fixture calendar used when CONTRIBUTIONS_STUB=1
 middleware.ts             # Routing Middleware: mixed-case canonical routes 308 to lowercase
 tests/
   smoke.test.ts           # bun test — renders App in MemoryRouter, asserts hero copy + socials
@@ -118,10 +120,10 @@ Design tokens are exposed as CSS variables in `src/styles/globals.css`: `--bg`, 
 
 ## Testing
 
-- **Unit:** `bun test` — specs colocated with source or under `tests/`. The smoke spec renders `<App />` inside `<MemoryRouter initialEntries={["/"]}>` and asserts the verbatim hero substring + four URLs, including the mailto.
-- **Dev E2E:** `bun run test:e2e` against `bun run dev`. Coverage: every route loads, hero copy renders verbatim on `/`, theme toggle cycles + persists. The dev server is not Vercel, so unknown paths there stay HTTP 200.
-- **Built E2E:** `bun run test:e2e:built` builds `dist/`, serves it through `bun run preview`, and checks known routes return 200, a known article or project slug returns 200, an unknown article slug returns 404, an unknown project slug returns 404 and renders the not-found page, and another unknown path returns 404 and renders the not-found page. `scripts/preview.ts` applies the `vercel.json` rewrites, directory indexes, and the 404 status; it does not send the security headers. To run the same suite against a deployment that applies `vercel.json` itself: `E2E_BASE_URL=https://<host> bun run test:e2e:built`. A `*.vercel.app` preview sits behind Deployment Protection and redirects to login until a bypass is configured.
-- **Production E2E:** `bun run test:e2e:production` runs live-site acceptance checks against `PRODUCTION_URL` or `https://moster.dev` (HTTPS shell, known routes, article and project slugs, hero copy, socials, and the mobile menu), plus the `vercel.json` security headers — `scripts/preview.ts` does not serve those, so this is the only place they're verified. Deployment Protection sends `*.vercel.app` preview URLs to a login page. Set `VERCEL_SHARE_URL` to a share link (`https://<host>/?_vercel_share=<token>`) and Playwright opens it once, saves the `_vercel_jwt` cookie under gitignored `playwright/.auth/`, and reuses that state for the suite. The token is not logged. Leave the variable unset and the command behaves as before.
+- **Unit:** `bun test`. Specs live next to source or under `tests/`. They cover the App smoke render (verbatim hero, socials, mailto), the CSP hash, nav, `vercel.json` rewrites, the `/api/contributions` handler (cache, GitHub App auth, date checks), the client-bundle secret scan, article and project loaders, and lib helpers.
+- **Dev E2E:** `bun run test:e2e` runs `tests/e2e/site.e2e.ts` against `bun run dev`. It covers routes, titles, hero copy, socials, About, theme, mobile menu, SPA navigation, and the Home GitHub activity wall with stubbed `/api/contributions` (loaded graph, failure, retry, hang, malformed payload, month labels, keyboard, rotation). Unknown paths stay HTTP 200 on the dev server.
+- **Built E2E:** `bun run test:e2e:built` builds `dist/`, serves it with `bun run preview`, and runs `tests/e2e/built.e2e.ts` plus `tests/e2e/axe.e2e.ts`. It checks known routes return 200, unknown paths return 404, sitemap and social meta, mixed-case 308s, `/cv.pdf`, the real `/api/contributions` route (200 or 503, no secrets), the GitHub activity wall matrix including failure and retry states, and axe WCAG 2 A/AA scans of `/`, `/uses`, `/articles/hello-world`, and `/projects` in light and dark. `scripts/preview.ts` applies rewrites, directory indexes, and the 404 status; it does not send security headers. Against a deployment: `E2E_BASE_URL=https://<host> bun run test:e2e:built`. A `*.vercel.app` preview sits behind Deployment Protection.
+- **Production E2E:** `bun run test:e2e:production` runs `tests/e2e/production.e2e.ts` against `PRODUCTION_URL` or `https://moster.dev`. It covers the HTTPS shell, known routes, article and project slugs, hero copy, socials, mobile menu, mixed-case 308s, `vercel.json` security headers, one `/api/contributions` request (HTTP 200 and a well-formed calendar), and one Home load that the GitHub activity graph rendered with day cells and month labels. GitHub Actions CI does not run this suite. Deployment Protection sends `*.vercel.app` preview URLs to a login page. Set `VERCEL_SHARE_URL` to a share link and Playwright opens it once, saves the `_vercel_jwt` cookie under gitignored `playwright/.auth/`, and reuses that state. The token is not logged. Leave the variable unset and the command behaves as before.
 - A fresh machine can recreate the full test environment with `bun install && bun run setup:browsers`.
 
 ## Deployment

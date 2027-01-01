@@ -94,15 +94,9 @@ export async function monthLabelVisibility(page: Page) {
       const scroller = document.querySelector(GRAPH);
       if (!scroller) throw new Error("graph markup");
       const bounds = scroller.getBoundingClientRect();
-      const row = [...scroller.querySelectorAll("div")].find(
-        (node) =>
-          node.children.length > 20 &&
-          [...node.children].some((child) =>
-            MONTH.test(child.textContent?.trim() ?? ""),
-          ),
-      );
-      if (!row) throw new Error("month labels");
-      const labels = [...row.children]
+      const nodes = [...scroller.querySelectorAll("[data-month-label]")];
+      if (nodes.length === 0) throw new Error("month labels");
+      const labels = nodes
         .filter((child) => MONTH.test(child.textContent?.trim() ?? ""))
         .map((child) => {
           const range = document.createRange();
@@ -509,7 +503,7 @@ export async function expectMonthLabelsIntact(page: Page) {
   expect(labels.shown.length).toBeGreaterThan(0);
 }
 
-export function graphRegion(page: Page) {
+function graphRegion(page: Page) {
   return page.getByRole("region", {
     name: "GitHub contribution graph, scroll for earlier weeks",
   });

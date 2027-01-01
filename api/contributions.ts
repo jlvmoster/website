@@ -1,5 +1,6 @@
 import { createPrivateKey, createSign } from "node:crypto";
 import { getCache } from "@vercel/functions";
+import { parseCalendarDate } from "../src/lib/contributions.js";
 
 const GITHUB_API = "https://api.github.com";
 const INSTALLATION_URL = `${GITHUB_API}/users/jlvmoster/installation`;
@@ -30,7 +31,6 @@ const LEVELS = {
   FOURTH_QUARTILE: 4,
 } as const;
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIMEOUT_MS = 8000;
 const CACHE_WRITE_TIMEOUT_MS = 1000;
 const API_VERSION = "2026-03-10";
@@ -232,16 +232,7 @@ async function readJson(response: Response): Promise<unknown> {
 }
 
 function isCalendarDate(iso: string): boolean {
-  if (!DATE.test(iso)) return false;
-  const year = Number(iso.slice(0, 4));
-  const month = Number(iso.slice(5, 7));
-  const day = Number(iso.slice(8, 10));
-  const utc = new Date(Date.UTC(year, month - 1, day));
-  return (
-    utc.getUTCFullYear() === year &&
-    utc.getUTCMonth() === month - 1 &&
-    utc.getUTCDate() === day
-  );
+  return parseCalendarDate(iso) !== null;
 }
 
 function parseDay(value: unknown): Day | null {
@@ -565,7 +556,7 @@ export async function handleContributions(
     const parsed = await loadCalendar(
       fetchImpl,
       clientId.trim(),
-      privateKey,
+      privateKey.trim(),
       now(),
       deadline,
     );
