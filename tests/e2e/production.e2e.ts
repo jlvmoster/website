@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
+import {
+  parseCalendarDate,
+  parseContributions,
+} from "../../src/lib/contributions";
 import { expectLowercaseCanonicalRedirects } from "./canonical-redirects";
+import { expectGraphVisible } from "./github-activity";
 import { expectMobileMenuAboveAvatar } from "./mobile-menu-stack";
 import { expectThemeColorFollowsTheme } from "./theme-color";
 
@@ -238,4 +243,42 @@ test("mixed-case canonical routes 308 to the lowercase slashless URL", async ({
   request,
 }) => {
   await expectLowercaseCanonicalRedirects(request);
+});
+
+// One API request and one Home load. CI does not run this suite.
+test("production serves a live contributions calendar and Home graph", async ({
+  page,
+  request,
+}) => {
+  const response = await request.get("/api/contributions");
+  expect(response.status()).toBe(200);
+  const payload = parseContributions(await response.json());
+  expect(payload).not.toBeNull();
+  if (!payload) return;
+
+  expect(payload.days.length).toBeGreaterThanOrEqual(360);
+  expect(payload.days.length).toBeLessThanOrEqual(380);
+  let summed = 0;
+  for (const day of payload.days) {
+    expect(parseCalendarDate(day.date)).not.toBeNull();
+    expect(day.count).toBeGreaterThanOrEqual(0);
+    summed += day.count;
+  }
+  expect(payload.total).toBeGreaterThanOrEqual(0);
+  expect(payload.total).toBeLessThan(100_000);
+  expect(payload.total).toBe(summed);
+
+  await page.goto("/");
+  await expectGraphVisible(page);
+  await expect(page.getByText("Couldn't load GitHub activity.")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(0);
+  const graph = page.getByRole("region", {
+    name: "GitHub contribution graph, scroll for earlier weeks",
+  });
+  await expect(graph).toBeVisible();
+  expect(await graph.locator("span[title]").count()).toBeGreaterThan(300);
+  const months = (await graph.locator("[data-month-label]").allTextContents())
+    .map((label) => label.trim())
+    .filter((label) => label.length > 0);
+  expect(months.length).toBeGreaterThan(0);
 });
