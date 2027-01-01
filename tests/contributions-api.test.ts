@@ -266,7 +266,7 @@ test("success signs a JWT, mints an installation token, and caches", async () =>
   const result = await read(response);
   expect(result.status).toBe(200);
   expect(result.cache).toBe(
-    "public, max-age=0, s-maxage=3600, stale-while-revalidate=82800",
+    "public, max-age=0, s-maxage=60, stale-while-revalidate=60",
   );
   expect(JSON.parse(result.body)).toEqual({
     total: 4,
