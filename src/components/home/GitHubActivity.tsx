@@ -401,7 +401,7 @@ export function GitHubActivity() {
       () => controller.abort(),
       CONTRIBUTIONS_TIMEOUT_MS,
     );
-    // `attempt` retriggers this effect after Try again.
+    // Required by biome lint/correctness/useExhaustiveDependencies: `attempt` is in the dependency list so Try again retriggers this effect, and the rule treats the dependency as extra unless the effect body reads it.
     void attempt;
     fetch("/api/contributions", { signal: controller.signal })
       .then(async (response) => {

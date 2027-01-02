@@ -231,15 +231,14 @@ async function readJson(response: Response): Promise<unknown> {
   }
 }
 
-function isCalendarDate(iso: string): boolean {
-  return parseCalendarDate(iso) !== null;
-}
-
 function parseDay(value: unknown): Day | null {
   if (!isRecord(value) || !onlyKeys(value, ["date", "count", "level"])) {
     return null;
   }
-  if (typeof value.date !== "string" || !isCalendarDate(value.date)) {
+  if (
+    typeof value.date !== "string" ||
+    parseCalendarDate(value.date) === null
+  ) {
     return null;
   }
   if (
@@ -309,7 +308,10 @@ function parseCalendar(payload: unknown): ContributionsPayload | null {
     if (!isRecord(week) || !Array.isArray(week.contributionDays)) return null;
     for (const day of week.contributionDays) {
       if (!isRecord(day)) return null;
-      if (typeof day.date !== "string" || !isCalendarDate(day.date)) {
+      if (
+        typeof day.date !== "string" ||
+        parseCalendarDate(day.date) === null
+      ) {
         return null;
       }
       if (
