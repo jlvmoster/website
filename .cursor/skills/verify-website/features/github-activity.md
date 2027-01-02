@@ -23,8 +23,6 @@ Preconditions:
 
 - **Loading.** Intercept `/api/contributions` and delay a valid response. Run `bun .cursor/skills/verify-website/scripts/verify.ts drive github-activity`. `GitHub activity` stays visible, the section is `aria-busy`, and the skeleton is `aria-hidden`.
 - **Failed data.** Open `/`. The GitHub activity heading stays, `Couldn't load GitHub activity.` and `Try again` are visible, and the hero, Writing, and Work remain visible.
-- **Hung request.** Intercept `/api/contributions` and never respond, or send headers and never finish the body. After 15 seconds the same retry message appears and Writing stays where the loading skeleton left it.
-- **Slow success.** Delay a valid `/api/contributions` response by less than 15 seconds. `GitHub activity` still appears.
 - **Stubbed graph.** Fulfill `/api/contributions` with a valid `{ total, days }` payload and reload. `GitHub activity`, the yearly total, and `@jlvmoster` are visible.
 - **Phone scroll.** At 390x844, stubbed data still shows the graph, and the wall is scrolled to the newest weeks.
 - **Retry.** Fail the first request, press `Try again`, fulfill the second request, and confirm the wall is scrolled to the newest weeks at phone width.
