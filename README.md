@@ -2,7 +2,7 @@
 
 Jalo Moster's personal website — a multi-page React SPA deployed to Vercel.
 
-**Status:** v2 redesign complete. Multi-page Spotlight architecture (Home / About / Articles / Projects / Uses), fixed header with scaling avatar, Spotlight-style dark mode toggle, zinc + red palette, typed TS article content model, and Playwright E2E for dev, built, and production targets. Hosting migrated from Cloudflare Workers + Static Assets to Vercel.
+**Status:** v2 redesign complete. Multi-page Spotlight architecture (Home / About / Articles / Projects / Uses), fixed header with scaling avatar, Spotlight-style dark mode toggle, zinc + red palette, typed TSX article content model, and Playwright E2E for dev, built, and production targets. Hosting migrated from Cloudflare Workers + Static Assets to Vercel.
 
 ## Stack
 
@@ -96,6 +96,7 @@ tests/
   client-bundle-secrets.test.ts # bun test — built client output omits App secrets
   e2e/site.e2e.ts         # Playwright against bun run dev
   e2e/built.e2e.ts        # Playwright against bun run preview
+  e2e/axe.e2e.ts          # Playwright axe WCAG 2 A/AA scans against bun run preview
   e2e/production.e2e.ts   # Playwright against moster.dev / PRODUCTION_URL
   e2e/mobile-menu-stack.ts    # shared Playwright helper for mobile-menu stacking
   e2e/theme-color.ts          # shared Playwright helper for theme-color meta

@@ -1,16 +1,16 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import type { Result } from "axe-core";
 
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 const BLOCKING_IMPACTS = new Set(["serious", "critical"]);
 
-// `/case-studies` is not a route on this site; case studies live at `/projects`.
 const PAGES = ["/", "/uses", "/articles/hello-world", "/projects"] as const;
 
 const MODES = ["light", "dark"] as const;
 
-function formatViolations(violations: Result[]) {
+type AxeViolations = Awaited<ReturnType<AxeBuilder["analyze"]>>["violations"];
+
+function formatViolations(violations: AxeViolations) {
   return violations
     .map((violation) => {
       const targets = violation.nodes
