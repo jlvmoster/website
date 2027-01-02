@@ -1,6 +1,6 @@
 ## Git workflow
 
-This repo uses `rules/gitflow/skullcandy.md` from `mosterful/mosterrules`. Feature branches are cut from `qa` and pull requests target `qa`. Releases are a `qa` -> `master` pull request. The `master-head-gate` check (`.github/workflows/master-head-gate.yml`) fails a pull request into `master` whose head isn't this repo's `qa`.
+Feature branches are cut from `qa` and pull requests target `qa`. Releases are a `qa` -> `master` pull request. The `master-head-gate` check (`.github/workflows/master-head-gate.yml`) fails a pull request into `master` whose head isn't this repo's `qa`.
 
 Push your branch, then run `scripts/open-pr.sh <branch> qa "<title>" "<body>"`. Don't use Cursor's create-PR action.
 
